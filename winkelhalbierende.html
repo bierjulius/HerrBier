@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Die Winkelhalbierende entdecken</title>
+<style>
+:root{--ink:#1f2933;--muted:#64748b;--a:#2563eb;--b:#e8590c;--w:#16a34a;--q:#7c3aed;--bg:#eef2f7}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+header{flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;width:100%;max-width:1500px;margin:0 auto}
+header h1{margin-right:auto}
+.fsbtn{display:none;border:0;background:#fff;border-radius:10px;width:40px;height:40px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06);color:var(--ink);align-items:center;justify-content:center}
+.fsbtn.show{display:flex}
+.fsbtn svg{width:20px;height:20px}
+h1{margin:0;font-size:19px;letter-spacing:-.01em}
+h1 span{color:var(--w)}
+nav{display:flex;gap:4px;background:#fff;padding:4px;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+nav button{border:0;background:transparent;font:inherit;font-size:14px;padding:7px 11px;border-radius:9px;cursor:pointer;color:var(--muted);display:flex;align-items:center;gap:7px}
+nav button .n{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#e2e8f0;font-size:12px;font-weight:700;color:#475569}
+nav button.on{background:var(--ink);color:#fff}
+nav button.on .n{background:#fff;color:var(--ink)}
+nav button.ok .n{background:var(--w);color:#fff}
+main{flex:1;min-height:0;display:flex;gap:12px;padding:0 14px 14px;width:100%;max-width:1500px;margin:0 auto;align-items:stretch}
+#stage{flex:1;min-width:0;min-height:0;display:flex;background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow:hidden}
+#svg{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-family:inherit}
+.halo{paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+aside{width:310px;flex:none;background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:16px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+@media (max-width:900px){main{flex-direction:column}#stage{flex:1 1 55%}aside{width:100%;flex:0 1 auto;max-height:45%}}
+@media (max-height:560px){header{padding:4px 10px}h1{font-size:16px}nav button{padding:5px 8px;font-size:13px}main{padding:0 10px 10px}aside{padding:12px}h2{font-size:18px;margin:2px 0 8px}}
+.kicker{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+h2{margin:4px 0 12px;font-size:21px}
+.task{margin:0 0 14px;line-height:1.45}
+.howto{display:grid;gap:6px;margin:0 0 14px}
+.howto div{display:flex;align-items:center;gap:9px;font-size:14px}
+.howto b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e0e7ff;color:#3730a3;font-size:12px;flex:none}
+.pts{display:flex;gap:6px;margin-bottom:14px}
+.pts span{padding:4px 10px;border-radius:20px;background:#f1f5f9;font-weight:600;font-size:14px;color:var(--muted)}
+.pts span.cur{background:var(--ink);color:#fff}
+.pts span.done{background:#dcfce7;color:#166534}
+.field{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.field label{flex:1;display:flex;align-items:center;gap:8px;font-size:15px}
+.field label i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.field input{width:76px;font:inherit;font-size:17px;padding:8px 10px;border:2px solid #cbd5e1;border-radius:10px;text-align:right}
+.field input:focus{outline:none;border-color:var(--q)}
+.field.ok input{border-color:var(--w);background:#f0fdf4;color:#166534}
+.field.bad input{border-color:#f59e0b}
+.field .u{color:var(--muted);font-size:14px}
+.chk{color:var(--w);font-size:18px;width:20px}
+button.primary,button.ghost,button.mini,.tools button,.rot button{font:inherit;cursor:pointer;border-radius:10px}
+button.primary{background:var(--ink);color:#fff;border:0;padding:11px 16px;font-weight:600;width:100%;margin-top:6px;font-size:15px}
+button.primary.go{background:var(--w)}
+button.ghost{background:#fff;border:1.5px solid #cbd5e1;padding:8px 12px;font-size:14px}
+button.mini{background:#eef2ff;border:0;color:#3730a3;padding:6px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.fb{min-height:22px;margin-top:12px;font-size:14.5px;line-height:1.45;border-radius:10px}
+.fb.good{background:#f0fdf4;color:#166534;padding:10px 12px}
+.fb.tip{background:#fffbeb;color:#92400e;padding:10px 12px}
+.merke{background:#f0fdf4;border-left:4px solid var(--w);padding:11px 13px;border-radius:8px;margin:12px 0;line-height:1.5;font-size:15px}
+.merke b{color:#166534}
+.cmp{display:flex;align-items:center;justify-content:center;gap:12px;background:#f8fafc;border-radius:12px;padding:12px;margin-bottom:12px}
+.cmp div{text-align:center}
+.cmp .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.cmp small{display:block;color:var(--muted);font-size:12px}
+.cmp .rel{font-size:28px;font-weight:700;color:#94a3b8;width:28px;text-align:center}
+.cmp.eq{background:#f0fdf4}
+.cmp.eq .rel{color:var(--w)}
+.dots{display:flex;gap:6px;align-items:center;margin-bottom:12px;font-size:14px;color:var(--muted)}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid #cbd5e1;display:inline-block}
+.dots i.f{background:var(--w);border-color:var(--w)}
+.opts{display:grid;gap:7px;margin-top:9px}
+.opts button{font:inherit;text-align:left;background:#fff;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px 12px;cursor:pointer;font-size:14.5px}
+.opts button.no{border-color:#f59e0b;background:#fffbeb}
+.tools{display:flex;gap:8px;margin-bottom:14px}
+.tools button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:#fff;border:2px solid #cbd5e1;padding:10px;font-weight:600;font-size:15px}
+.tools button.on{border-color:var(--q);background:#f5f3ff;color:#5b21b6}
+.tools svg{width:22px;height:22px}
+ol.steps{list-style:none;padding:0;margin:0 0 6px;display:grid;gap:6px}
+ol.steps li{display:flex;gap:10px;align-items:center;font-size:14.5px;padding:7px 9px;border-radius:9px;color:var(--muted)}
+ol.steps li b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e2e8f0;font-size:12px;flex:none;color:#475569}
+ol.steps li.cur{background:#f5f3ff;color:var(--ink);font-weight:600}
+ol.steps li.cur b{background:var(--q);color:#fff}
+ol.steps li.done{color:#166534}
+ol.steps li.done b{background:var(--w);color:#fff}
+.row{display:flex;gap:8px;margin-top:12px}
+.row button{flex:1}
+.rot{display:flex;gap:6px;align-items:center;margin:4px 0 14px;font-size:13px;color:var(--muted)}
+.rot button{background:#f1f5f9;border:0;padding:9px 12px;font-size:15px;min-width:52px}
+.rot span{flex:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>Die <span>Winkelhalbierende</span></h1>
+  <nav id="nav"></nav>
+  <button id="fs" class="fsbtn" title="Vollbild" aria-label="Vollbild"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</header>
+<main>
+  <div id="stage">
+    <svg id="svg" viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="karo" width="15" height="15" patternUnits="userSpaceOnUse">
+          <path d="M15 0H0V15" fill="none" stroke="#e3ebf5" stroke-width="1"/>
+        </pattern>
+      </defs>
+      <rect width="960" height="600" fill="url(#karo)"/>
+      <g id="scene"></g>
+    </svg>
+  </div>
+  <aside id="panel"></aside>
+</main>
+<script>
+/* SCORM 1.2 – Fortschritt an das LMS melden (läuft auch ohne LMS) */
+window.SCORM=(function(){
+  let api=null,finished=false,reported=0;
+  function find(w){let n=0;while(w&&!w.API&&w.parent&&w.parent!==w&&n++<10)w=w.parent;return w&&w.API?w.API:null;}
+  try{api=find(window)||(window.opener?find(window.opener):null);}catch(e){api=null;}
+  function set(k,v){try{api&&api.LMSSetValue(k,v);}catch(e){}}
+  function commit(){try{api&&api.LMSCommit("");}catch(e){}}
+  if(api){try{api.LMSInitialize("");
+    const st=api.LMSGetValue("cmi.core.lesson_status");
+    if(st==="not attempted"||st===""){set("cmi.core.lesson_status","incomplete");commit();}
+  }catch(e){api=null;}}
+  function finish(){if(finished||!api)return;finished=true;try{api.LMSFinish("");}catch(e){}}
+  window.addEventListener("pagehide",finish);window.addEventListener("beforeunload",finish);
+  return{progress(done){
+    const n=[1,2,3].filter(k=>done[k]).length;if(!api||n<=reported)return;reported=n;
+    set("cmi.core.score.min","0");set("cmi.core.score.max","100");set("cmi.core.score.raw",String(Math.round(n/3*100)));
+    if(n===3)set("cmi.core.lesson_status","completed");
+    commit();}};
+})();
+</script>
+<script>
+(function(){
+"use strict";
+const CM=30,W=960,H=600,deg=Math.PI/180,GD_L=7.6*CM,HANDLE=GD_L-54;
+const CA='#2563eb',CB='#e8590c',CW='#16a34a',CQ='#7c3aed',INK='#1f2933';
+const $=s=>document.querySelector(s);
+const svg=$('#svg'),scene=$('#scene'),panel=$('#panel'),nav=$('#nav');
+const fmt=v=>v.toFixed(1).replace('.',',');
+const num=s=>parseFloat(String(s).trim().replace(',','.'));
+const V={
+  add:(a,b)=>({x:a.x+b.x,y:a.y+b.y}),sub:(a,b)=>({x:a.x-b.x,y:a.y-b.y}),mul:(a,k)=>({x:a.x*k,y:a.y*k}),
+  dot:(a,b)=>a.x*b.x+a.y*b.y,cross:(a,b)=>a.x*b.y-a.y*b.x,len:a=>Math.hypot(a.x,a.y),
+  dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),norm:a=>{const l=Math.hypot(a.x,a.y)||1;return{x:a.x/l,y:a.y/l}}
+};
+const dirAt=a=>({x:Math.cos(a),y:-Math.sin(a)});
+
+function legEnd(S,u){let t=1e9;const m=18;
+  if(u.x>1e-9)t=Math.min(t,(W-m-S.x)/u.x);if(u.x<-1e-9)t=Math.min(t,(m-S.x)/u.x);
+  if(u.y>1e-9)t=Math.min(t,(H-m-S.y)/u.y);if(u.y<-1e-9)t=Math.min(t,(m-S.y)/u.y);
+  return V.add(S,V.mul(u,t));}
+function makeAngle(x,y,thDeg){const t=thDeg*deg,S={x,y},ua={x:1,y:0},ub=dirAt(t);
+  return{S,thDeg,theta:t,ua,ub,ubis:dirAt(t/2),ea:legEnd(S,ua),eb:legEnd(S,ub)};}
+const distLine=(P,S,u)=>Math.abs(V.cross(V.sub(P,S),u));
+const foot=(P,S,u)=>V.add(S,V.mul(u,V.dot(V.sub(P,S),u)));
+
+/* ---------- SVG helpers ---------- */
+const T=(x,y,str,o={})=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${o.c||INK}" font-size="${o.s||15}" font-weight="${o.w||600}" text-anchor="${o.a||'middle'}" dominant-baseline="central" class="halo">${str}</text>`;
+function legsSVG(A,arc=true){
+  const{S,ua,ub,ea,eb}=A;
+  const na={x:0,y:1},nb={x:ub.y,y:-ub.x};
+  const la=V.add(V.sub(ea,V.mul(ua,24)),V.mul(na,18)),lb=V.add(V.sub(eb,V.mul(ub,24)),V.mul(nb,18));
+  const so=V.add(S,V.mul(V.norm(V.add(ua,ub)),-20));
+  let s='';
+  if(arc){const r=30;s+=`<path d="M${S.x+r*ua.x} ${S.y+r*ua.y} A${r} ${r} 0 0 0 ${S.x+r*ub.x} ${S.y+r*ub.y}" fill="none" stroke="#64748b" stroke-width="1.4"/>`;}
+  s+=`<line x1="${S.x}" y1="${S.y}" x2="${ea.x}" y2="${ea.y}" stroke="${CA}" stroke-width="3" stroke-linecap="round"/>`;
+  s+=`<line x1="${S.x}" y1="${S.y}" x2="${eb.x}" y2="${eb.y}" stroke="${CB}" stroke-width="3" stroke-linecap="round"/>`;
+  s+=T(la.x,la.y,'a',{c:CA,s:20,w:700})+T(lb.x,lb.y,'b',{c:CB,s:20,w:700});
+  s+=`<circle cx="${S.x}" cy="${S.y}" r="4.5" fill="${INK}"/>`+T(so.x,so.y,'S',{s:17,w:700});
+  return s;}
+function crossSVG(P,c,lbl,o={x:11,y:-13}){
+  return `<path d="M${P.x-6} ${P.y-6}L${P.x+6} ${P.y+6}M${P.x-6} ${P.y+6}L${P.x+6} ${P.y-6}" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>`+T(P.x+o.x,P.y+o.y,lbl,{c,s:16,w:700,a:'start'});}
+function dotSVG(P,c,r=5.5){return `<circle cx="${P.x}" cy="${P.y}" r="${r}" fill="${c}" stroke="#fff" stroke-width="2"/>`;}
+function perpSVG(P,S,u,c,val){
+  const F=foot(P,S,u),n=V.norm(V.sub(P,F)),k=9;
+  const a=V.add(F,V.mul(u,k)),b=V.add(a,V.mul(n,k)),d=V.add(F,V.mul(n,k));
+  const M=V.mul(V.add(P,F),.5),L=V.add(M,V.mul(u,34));
+  return `<line x1="${F.x}" y1="${F.y}" x2="${P.x}" y2="${P.y}" stroke="${c}" stroke-width="2.2" stroke-dasharray="6 4"/>`+
+   `<path d="M${a.x} ${a.y}L${b.x} ${b.y}L${d.x} ${d.y}" fill="none" stroke="${c}" stroke-width="1.6"/>`+
+   (val!=null?T(L.x,L.y,fmt(val)+' cm',{c,s:14}):'');}
+function halvesSVG(A,R=78){
+  const{S,ua,ub,ubis,theta}=A;const half=A.thDeg/2;
+  const P=u=>`${S.x+R*u.x} ${S.y+R*u.y}`;
+  const l1=V.add(S,V.mul(dirAt(theta/4),R+22)),l2=V.add(S,V.mul(dirAt(3*theta/4),R+22));
+  const txt=(Math.round(half*10)/10).toString().replace('.',',')+'°';
+  return `<path d="M${S.x} ${S.y}L${P(ua)}A${R} ${R} 0 0 0 ${P(ubis)}Z" fill="rgba(22,163,74,.14)" stroke="${CW}" stroke-width="1.2"/>`+
+   `<path d="M${S.x} ${S.y}L${P(ubis)}A${R} ${R} 0 0 0 ${P(ub)}Z" fill="rgba(22,163,74,.14)" stroke="${CW}" stroke-width="1.2"/>`+
+   T(l1.x,l1.y,txt,{c:'#166534',s:14})+T(l2.x,l2.y,txt,{c:'#166534',s:14});}
+function bisSVG(A,lbl=true){const e=legEnd(A.S,A.ubis);const L=V.add(V.sub(e,V.mul(A.ubis,26)),V.mul({x:A.ubis.y,y:-A.ubis.x},-16));
+  return `<line x1="${A.S.x}" y1="${A.S.y}" x2="${e.x}" y2="${e.y}" stroke="${CW}" stroke-width="3.2" stroke-linecap="round"/>`+(lbl?T(L.x,L.y,'w',{c:CW,s:20,w:700}):'');}
+
+/* ---------- state ---------- */
+let step=1;const done={1:false,2:false,3:false};
+
+/* ===== STEP 1: Messen ===== */
+const A1=makeAngle(80,550,50);
+const P1=[[2,6],[6,2.5],[5,5]].map(([da,db],i)=>{const t=A1.theta,x=(db+da*Math.cos(t))/Math.sin(t);
+  return{x:A1.S.x+x*CM,y:A1.S.y-da*CM,da,db,name:'P'+'₁₂₃'[i]};});
+const s1={i:0,ok:[[0,0],[0,0],[0,0]].map(()=>[false,false]),vals:[['',''],['',''],['','']],tries:[[0,0],[0,0],[0,0]],
+  raw:{x:690,y:110,phi:-12*deg},g:null,drag:null,fb:null,ptrs:new Map(),gest:null};
+s1.g={...s1.raw};
+const e1=g=>({x:Math.cos(g.phi),y:Math.sin(g.phi)}),e2=g=>({x:-Math.sin(g.phi),y:Math.cos(g.phi)});
+function snapGD(raw){
+  const g={...raw},P=P1[s1.i];
+  for(const u of[A1.ua,A1.ub]){
+    const m=e2(g);
+    if(Math.abs(V.cross(m,u))<Math.sin(3*deg)){
+      const t=V.dot(m,u)>0?u:V.mul(u,-1);g.phi=Math.atan2(-t.x,t.y);
+      const v=V.sub(g,A1.S);
+      if(Math.abs(V.cross(v,u))<9){let tt=V.dot(v,u);const tf=V.dot(V.sub(P,A1.S),u);
+        if(Math.abs(tt-tf)<6)tt=tf;g.x=A1.S.x+u.x*tt;g.y=A1.S.y+u.y*tt;}
+      break;}}
+  return g;}
+function gdState(u,P,g=s1.g){
+  return{aligned:Math.abs(V.cross(e2(g),u))<Math.sin(1.5*deg),zeroOn:distLine(g,A1.S,u)<.12*CM,pOn:Math.abs(V.dot(V.sub(P,g),e2(g)))<.15*CM};}
+function gdOnLeg(g){for(const u of[A1.ua,A1.ub]){const s=gdState(u,P1[s1.i],g);if(s.aligned&&s.zeroOn)return true;}return false;}
+function gdLocal(p,g){const d=V.sub(p,g);return{x:V.dot(d,e1(g)),y:V.dot(d,e2(g))};}
+function handlePos(g){return V.add(g,V.mul(e2(g),HANDLE));}
+function onGD(p,g){const l=gdLocal(p,g);return l.y>=-10&&l.y<=GD_L-Math.abs(l.x)+6;}
+
+function gdSVG(g){
+  const L=GD_L,on=gdOnLeg(g),ml=on?CW:'#334155';
+  let s=`<g transform="translate(${g.x.toFixed(2)} ${g.y.toFixed(2)}) rotate(${(g.phi/deg).toFixed(3)})">`;
+  s+=`<path d="M${-L} 0L${L} 0L0 ${L}Z" fill="rgba(206,226,248,.5)" stroke="#5f7fa8" stroke-width="1.5" stroke-linejoin="round"/>`;
+  s+=`<path d="M${-L*.34} ${L*.6}L${L*.34} ${L*.6}L0 ${L*.94}Z" fill="rgba(255,255,255,.35)" stroke="#9fb4cf" stroke-width="1"/>`;
+  let par='';for(let h=1.5;h<=5;h+=.5){const y=h*CM,w=L-y-6;par+=`M${-w} ${y}H${w}`;}
+  s+=`<path d="${par}" stroke="#b6c8de" stroke-width=".7"/>`;
+  const R=4.6*CM;s+=`<path d="M${-R} 0A${R} ${R} 0 0 0 ${R} 0" fill="none" stroke="#8aa3c4" stroke-width="1"/>`;
+  let pt='';for(let a=10;a<180;a+=10){const c=Math.cos(a*deg),si=Math.sin(a*deg),r2=a%30===0?R-10:R-5;pt+=`M${R*c} ${R*si}L${r2*c} ${r2*si}`;}
+  s+=`<path d="${pt}" stroke="#8aa3c4" stroke-width="1"/>`;
+  let tk='';for(let i=-70;i<=70;i++){const x=i*CM/10,len=i%10===0?13:(i%5===0?9:5);tk+=`M${x} 0V${len}`;}
+  s+=`<path d="${tk}" stroke="#1e293b" stroke-width=".9"/>`;
+  for(let k=-7;k<=7;k++)s+=`<text x="${k*CM}" y="23" font-size="10.5" font-weight="600" text-anchor="middle" fill="#1e293b">${Math.abs(k)}</text>`;
+  s+=`<line x1="0" y1="${k0()}" x2="0" y2="${L-8}" stroke="${ml}" stroke-width="${on?2.4:1.3}"/>`;
+  s+=`<line x1="${-L}" y1="0" x2="${L}" y2="0" stroke="#1e3a5f" stroke-width="1.8"/>`;
+  if(on)s+=`<circle r="4" fill="${CW}"/>`;
+  const rot=s1.drag&&s1.drag.m==='rot';
+  s+=`<g transform="translate(0 ${HANDLE})"><circle r="19" fill="${rot?'#ede9fe':'#fff'}" stroke="${rot?CQ:'#5f7fa8'}" stroke-width="2"/>`+
+     `<path d="M8 -2A8 8 0 1 0 5 6" fill="none" stroke="#334155" stroke-width="2.2" stroke-linecap="round"/><path d="M4 -5L8.5 -1.5L11.5 -6.5" fill="none" stroke="#334155" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  return s+'</g>';}
+function k0(){return 0;}
+
+function scene1(){
+  let s=legsSVG(A1);
+  const fin=s1.ok[2][0]&&s1.ok[2][1];
+  P1.forEach((P,i)=>{
+    if(i>s1.i)return;
+    const cur=i===s1.i;
+    if(s1.ok[i][0])s+=perpSVG(P,A1.S,A1.ua,CA,cur?P.da:null);
+    if(s1.ok[i][1])s+=perpSVG(P,A1.S,A1.ub,CB,cur?P.db:null);
+    s+=crossSVG(P,i===s1.i?INK:'#94a3b8',P.name);});
+  if(!fin||true)s+=gdSVG(s1.g);
+  return s;}
+
+function tip1(nm,u,v,d,P){
+  if(isNaN(v))return'Bitte eine Zahl eingeben, z. B. 3,5.';
+  if(Math.abs(v/10-d)<=.1)return'Achtung: in cm angeben, nicht in mm.';
+  const other=nm==='a'?P.db:P.da;
+  if(Math.abs(v-other)<=.1)return`Das ist der Abstand zu ${nm==='a'?'b':'a'}. Hier ist Schenkel ${nm} gefragt.`;
+  if(Math.abs(v-V.dist(P,A1.S)/CM)<=.15)return`Das ist die Entfernung bis S. Der Abstand wird <b>senkrecht</b> zum Schenkel gemessen.`;
+  const st=gdState(u,P);
+  if(!st.aligned)return`Lege die Mittellinie (Linie durch die 0) genau auf Schenkel ${nm}. Sie wird dann grün.`;
+  if(!st.zeroOn)return`Die 0 muss genau auf Schenkel ${nm} liegen.`;
+  if(!st.pOn)return`Schiebe das Geodreieck am Schenkel entlang, bis die Kante durch ${P.name} geht.`;
+  return v<d?'Fast – etwas zu wenig. Lies noch einmal genau ab.':'Fast – etwas zu viel. Lies noch einmal genau ab.';}
+
+function check1(){
+  const i=s1.i,P=P1[i];let msg=null,any=false;
+  [['a',A1.ua,P.da,0],['b',A1.ub,P.db,1]].forEach(([nm,u,d,k])=>{
+    if(s1.ok[i][k])return;
+    const raw=$('#in'+k).value;s1.vals[i][k]=raw;
+    if(raw.trim()==='')return;any=true;
+    const v=num(raw);
+    if(Math.abs(v-d)<=.1+1e-9){s1.ok[i][k]=true;s1.vals[i][k]=fmt(d);}
+    else{s1.tries[i][k]++;if(!msg)msg=tip1(nm,u,v,d,P);}});
+  if(!any&&!(s1.ok[i][0]&&s1.ok[i][1]))msg=msg||'Miss einen Abstand und trag ihn ein.';
+  if(msg)s1.fb={msg,kind:'tip'};
+  else if(s1.ok[i][0]&&s1.ok[i][1])s1.fb={msg:'✓ Beide Abstände stimmen!',kind:'good'};
+  else s1.fb={msg:'✓ Richtig! Jetzt der andere Schenkel.',kind:'good'};
+  if(s1.ok[2][0]&&s1.ok[2][1]){done[1]=true;renderNav();}
+  renderPanel();renderScene();
+  const nxt=[0,1].find(k=>!s1.ok[i][k]);if(nxt!=null&&!matchMedia('(pointer:coarse)').matches)$('#in'+nxt).focus();}
+
+function showMe(k){
+  const P=P1[s1.i],u=k===0?A1.ua:A1.ub,F=foot(P,A1.S,u);
+  animateGD({x:F.x,y:F.y,phi:Math.atan2(-u.x,u.y)});}
+function animateGD(tg){
+  const fr={...s1.g};let dp=tg.phi-fr.phi;dp=Math.atan2(Math.sin(dp),Math.cos(dp));const t0=performance.now(),dur=750;
+  (function f(now){let k=Math.min(1,(now-t0)/dur);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    s1.g={x:fr.x+(tg.x-fr.x)*k,y:fr.y+(tg.y-fr.y)*k,phi:fr.phi+dp*k};s1.raw={...s1.g};
+    if(step===1)renderScene();if(k<1)requestAnimationFrame(f);})(t0);}
+function rotateBy(d){s1.raw.phi+=d*deg;s1.g=snapGD(s1.raw);renderScene();}
+
+function panel1(){
+  const i=s1.i,P=P1[i],ok=s1.ok[i],v=s1.vals[i],tr=s1.tries[i],both=ok[0]&&ok[1];
+  const row=(k,nm,c)=>`<div class="field ${ok[k]?'ok':''}"><label><i style="background:${c}"></i>Abstand zu ${nm}</label>`+
+    `<input id="in${k}" inputmode="decimal" autocomplete="off" value="${v[k]}" ${ok[k]?'readonly':''} placeholder="?"><span class="u">cm</span>`+
+    (ok[k]?'<b class="chk">✓</b>':(tr[k]>=2?`<button class="mini" data-show="${k}">Zeig’s mir</button>`:'<b class="chk"></b>'))+`</div>`;
+  let h=`<div class="kicker">Schritt 1 · Messen</div><h2>Abstand messen</h2>
+  <p class="task">Miss mit dem Geodreieck die Abstände von ${P.name} zu den Schenkeln.</p>
+  <div class="pts">${P1.map((q,j)=>`<span class="${(s1.ok[j][0]&&s1.ok[j][1])?'done':''} ${j===i&&!both?'cur':''}">${q.name}</span>`).join('')}</div>
+  ${row(0,'a',CA)}${row(1,'b',CB)}`;
+  if(!both)h+=`<button class="primary" id="chk">Prüfen</button>`;
+  h+=s1.fb?`<div class="fb ${s1.fb.kind}">${s1.fb.msg}</div>`:'<div class="fb"></div>';
+  if(both&&i<2)h+=`<button class="primary go" id="next1">Weiter zu ${P1[i+1].name} →</button>`;
+  if(both&&i===2)h+=`<div class="merke">${P.name} ist von <b style="color:${CA}">a</b> und <b style="color:${CB}">b</b> <b>gleich weit</b> entfernt!</div><button class="primary go" id="to2">Weiter: Schritt 2 →</button>`;
+  return h;}
+function bind1(){
+  const c=$('#chk');if(c)c.onclick=check1;
+  panel.querySelectorAll('input').forEach(inp=>inp.addEventListener('keydown',e=>{if(e.key==='Enter')check1();}));
+  panel.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>showMe(+b.dataset.show));
+  panel.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>rotateBy(+b.dataset.r));
+  const n=$('#next1');if(n)n.onclick=()=>{s1.i++;s1.fb=null;s1.g=snapGD(s1.raw);renderPanel();renderScene();};
+  const t=$('#to2');if(t)t.onclick=()=>setStep(2);}
+
+const H1={
+  down(p,e){
+    s1.ptrs.set(e.pointerId,p);
+    if(s1.ptrs.size===2){const [a,b]=[...s1.ptrs.values()];
+      s1.gest={a0:Math.atan2(b.y-a.y,b.x-a.x),m0:V.mul(V.add(a,b),.5),r0:{...s1.g}};s1.drag={m:'gest'};s1.raw={...s1.g};return;}
+    if(s1.ptrs.size>2)return;
+    const g=s1.g;
+    if(V.dist(p,handlePos(g))<30){s1.drag={m:'rot'};s1.raw={...g};}
+    else if(onGD(p,g)){s1.drag={m:'mov',off:V.sub(p,g)};s1.raw={...g};}
+    renderScene();},
+  move(p,e){
+    if(s1.ptrs.has(e.pointerId))s1.ptrs.set(e.pointerId,p);
+    const d=s1.drag;
+    if(!d){const g=s1.g;svg.style.cursor=V.dist(p,handlePos(g))<30?'grab':onGD(p,g)?'move':'default';return;}
+    if(d.m==='gest'&&s1.ptrs.size>=2){
+      const [a,b]=[...s1.ptrs.values()],G=s1.gest;
+      const da=Math.atan2(b.y-a.y,b.x-a.x)-G.a0,m=V.mul(V.add(a,b),.5);
+      const rel=V.sub(G.r0,G.m0),c=Math.cos(da),si=Math.sin(da);
+      const rp={x:rel.x*c-rel.y*si,y:rel.x*si+rel.y*c};
+      s1.raw={x:m.x+rp.x,y:m.y+rp.y,phi:G.r0.phi+da};}
+    else if(d.m==='mov'){s1.raw.x=p.x-d.off.x;s1.raw.y=p.y-d.off.y;}
+    else if(d.m==='rot'){s1.raw.phi=Math.atan2(p.y-s1.raw.y,p.x-s1.raw.x)-Math.PI/2;}
+    else return;
+    s1.g=snapGD(s1.raw);renderScene();},
+  up(p,e){
+    s1.ptrs.delete(e.pointerId);
+    if(s1.drag&&s1.drag.m==='gest'){
+      if(s1.ptrs.size===1){const q=[...s1.ptrs.values()][0];s1.drag={m:'mov',off:V.sub(q,s1.g)};s1.raw={...s1.g};}
+      else s1.drag=null;}
+    else if(s1.ptrs.size===0)s1.drag=null;
+    renderScene();}
+};
+svg.addEventListener('wheel',e=>{if(step!==1)return;const p=svgPt(e);if(!onGD(p,s1.g))return;e.preventDefault();
+  s1.raw.phi+=(e.deltaY>0?1:-1)*(e.shiftKey?.25:1)*deg;s1.g=snapGD(s1.raw);renderScene();},{passive:false});
+document.addEventListener('keydown',e=>{
+  if(step!==1||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||''))return;
+  const st=e.shiftKey?8:1;let h=true;
+  switch(e.key){case'ArrowLeft':s1.raw.x-=st;break;case'ArrowRight':s1.raw.x+=st;break;case'ArrowUp':s1.raw.y-=st;break;case'ArrowDown':s1.raw.y+=st;break;
+    case'q':case'Q':s1.raw.phi-=deg;break;case'e':case'E':s1.raw.phi+=deg;break;default:h=false;}
+  if(h){e.preventDefault();s1.g=snapGD(s1.raw);renderScene();}});
+
+/* ===== STEP 2: Entdecken ===== */
+const s2={Q:{x:A1.S.x+11*CM,y:A1.S.y-1.5*CM},marks:[{x:P1[2].x,y:P1[2].y,p3:true}],phase:'find',drag:false,fb:null,miss:0,wrong:null};
+const NEED=6;
+function dists(Q){return{da:distLine(Q,A1.S,A1.ua)/CM,db:distLine(Q,A1.S,A1.ub)/CM};}
+function clampQ(p){const S=A1.S,v=V.sub(p,S);let r=Math.max(1.2*CM,V.len(v)),a=Math.atan2(-v.y,v.x);
+  a=Math.min(A1.theta-2*deg,Math.max(2*deg,a));const q={x:S.x+r*Math.cos(a),y:S.y-r*Math.sin(a)};
+  q.x=Math.min(W-15,q.x);q.y=Math.max(15,q.y);return q;}
+function setQ(p){let q=clampQ(p);const d=dists(q);
+  if(Math.abs(d.da-d.db)<.12)q=V.add(A1.S,V.mul(A1.ubis,V.dot(V.sub(q,A1.S),A1.ubis)));
+  s2.Q=q;renderScene();updateCmp();}
+const isEq=()=>{const d=dists(s2.Q);return Math.abs(d.da-d.db)<1e-3;};
+function scene2(){
+  let s='';
+  if(s2.phase==='reveal')s+=halvesSVG(A1)+bisSVG(A1);
+  s+=legsSVG(A1,s2.phase!=='reveal');
+  s2.marks.forEach(m=>{s+=dotSVG(m,CW,6.5);if(m.p3)s+=T(m.x+12,m.y+14,'P₃',{c:'#166534',s:14,a:'start'});});
+  const Q=s2.Q,d=dists(Q),eq=isEq();
+  s+=perpSVG(Q,A1.S,A1.ua,CA,d.da)+perpSVG(Q,A1.S,A1.ub,CB,d.db);
+  s+=`<circle cx="${Q.x}" cy="${Q.y}" r="22" fill="${eq?CW:CQ}" opacity=".14"/>`+dotSVG(Q,eq?CW:CQ,8)+T(Q.x+14,Q.y-16,'Q',{c:eq?CW:CQ,s:17,w:700,a:'start'});
+  return s;}
+function cmpHTML(){const d=dists(s2.Q),eq=isEq();
+  return `<div class="cmp ${eq?'eq':''}"><div><span class="v" style="color:${CA}">${fmt(d.da)}</span><small>cm zu a</small></div><span class="rel">${eq?'=':'≠'}</span><div><span class="v" style="color:${CB}">${fmt(eq?d.da:d.db)}</span><small>cm zu b</small></div></div>`;}
+function updateCmp(){const c=$('#cmp');if(c)c.innerHTML=cmpHTML();}
+function tryMark(){
+  if(!isEq()){s2.miss++;if(s2.miss%4===0&&s2.marks.length<3){s2.fb={msg:'Beide Zahlen müssen gleich sein – dann wird Q grün.',kind:'tip'};renderPanel();}return;}
+  if(s2.marks.some(m=>V.dist(m,s2.Q)<1.3*CM))s2.fb={msg:'Zu nah an einem grünen Punkt – such weiter weg!',kind:'tip'};
+  else{s2.marks.push({...s2.Q});s2.fb={msg:'✓ Gefunden!',kind:'good'};if(s2.marks.length>=NEED){s2.phase='ask';s2.fb=null;}}
+  renderPanel();}
+const OPTS=[['k','auf einem Kreis um S'],['g','auf einer Geraden durch S'],['p','auf einer Parallelen zu a']];
+function panel2(){
+  let h=`<div class="kicker">Schritt 2 · Entdecken</div><h2>Gleich weit weg?</h2>
+  <p class="task">Zieh <b style="color:${CQ}">Q</b>. Finde Punkte mit gleichem Abstand zu <b style="color:${CA}">a</b> und <b style="color:${CB}">b</b>.</p>
+  <div id="cmp">${cmpHTML()}</div>
+  <div class="dots">${Array.from({length:NEED},(_,j)=>`<i class="${j<s2.marks.length?'f':''}"></i>`).join('')}<span style="margin-left:6px">${Math.min(s2.marks.length,NEED)} / ${NEED}</span></div>`;
+  if(s2.phase==='find')h+=`<button class="ghost" id="tip2">Tipp</button>`;
+  if(s2.phase==='ask')h+=`<div><b>Was fällt dir an den grünen Punkten auf?</b><div class="opts">${OPTS.map(([k,t])=>`<button data-o="${k}" class="${s2.wrong===k?'no':''}">Sie liegen ${t}.</button>`).join('')}</div></div>`;
+  if(s2.phase==='reveal')h+=`<div class="merke"><b>Winkelhalbierende w</b><br>Jeder Punkt auf w ist von beiden Schenkeln gleich weit entfernt.<br>w teilt den Winkel in zwei gleiche Hälften.</div><button class="primary go" id="to3">Weiter: Schritt 3 →</button>`;
+  h+=s2.fb?`<div class="fb ${s2.fb.kind}">${s2.fb.msg}</div>`:'';
+  return h;}
+function bind2(){
+  const t=$('#tip2');if(t)t.onclick=()=>{s2.fb={msg:'Starte bei P₃. Wandert Q weiter nach außen, müssen <b>beide</b> Abstände gleich wachsen.',kind:'tip'};renderPanel();};
+  panel.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.o==='g'){s2.phase='reveal';s2.fb=null;done[2]=true;renderNav();}
+    else{s2.wrong=b.dataset.o;s2.fb={msg:'Schau genau: Leg in Gedanken ein Lineal an die grünen Punkte – und an S.',kind:'tip'};}
+    renderPanel();renderScene();});
+  const n=$('#to3');if(n)n.onclick=()=>setStep(3);}
+const H2={
+  down(p){if(s2.phase==='ask')return;s2.drag=true;setQ(p);},
+  move(p){svg.style.cursor=s2.phase==='ask'?'default':'pointer';if(s2.drag)setQ(p);},
+  up(){if(!s2.drag)return;s2.drag=false;if(s2.phase==='find')tryMark();renderScene();}
+};
+
+/* ===== STEP 3: Konstruieren ===== */
+let A3=makeAngle(330,545,64),s3,hist3,tool='zirkel',drag3=null,pending=null;
+function reset3(){s3={step:1,A:null,B:null,circles:[],first:null,r1:null,C:null,C2:null,lastR:null,fb:null};hist3=[];pending=null;drag3=null;}
+reset3();
+function save3(){hist3.push(JSON.stringify(s3));}
+function undo3(){if(!hist3.length)return;s3=JSON.parse(hist3.pop());s3.fb=null;pending=null;if(s3.step<5){done[3]=false;renderNav();}renderPanel();renderScene();}
+function pts3(){const o={S:A3.S};if(s3.A){o.A=s3.A;o.B=s3.B;}if(s3.C)o.C=s3.C;if(s3.C2)o["C'"]=s3.C2;return o;}
+function nearest(p,r=26){let best=null,bd=r;for(const[k,q]of Object.entries(pts3())){const d=V.dist(p,q);if(d<bd){bd=d;best=k;}}return best;}
+function circInter(c1,r1,c2,r2){const d=V.dist(c1,c2);if(d===0||d>r1+r2||d<Math.abs(r1-r2))return[];
+  const a=(r1*r1-r2*r2+d*d)/(2*d),h=Math.sqrt(Math.max(0,r1*r1-a*a)),u=V.norm(V.sub(c2,c1)),M=V.add(c1,V.mul(u,a)),n={x:-u.y,y:u.x};
+  return[V.add(M,V.mul(n,h)),V.sub(M,V.mul(n,h))];}
+const inView=p=>p.x>12&&p.x<W-12&&p.y>12&&p.y<H-12;
+function calcC(r){const I=circInter(s3.A,r,s3.B,r).filter(p=>V.dist(p,A3.S)>14&&inView(p));
+  I.sort((p,q)=>V.dist(q,A3.S)-V.dist(p,A3.S));return I.length?{C:I[0],C2:I[1]||null}:null;}
+const fb3=(msg,kind)=>{s3.fb={msg,kind};};
+function addCircle(name,r){
+  const c=pts3()[name],la=V.dist(A3.S,A3.ea),lb=V.dist(A3.S,A3.eb);
+  if(s3.step>=4)return fb3('Jetzt brauchst du das <b>Lineal</b>.','tip');
+  if(s3.step===1){
+    if(name!=='S')return fb3('Setze die Zirkelspitze in den Scheitelpunkt S.','tip');
+    if(r<1.5*CM)return fb3('Nimm einen etwas größeren Radius.','tip');
+    if(r>Math.min(la,lb)-10)return fb3('Zu groß – der Kreis muss beide Schenkel schneiden.','tip');
+    save3();s3.circles.push({c,r});s3.A=V.add(A3.S,V.mul(A3.ua,r));s3.B=V.add(A3.S,V.mul(A3.ub,r));s3.step=2;s3.lastR=r;
+    return fb3('✓ Schnittpunkte A und B','good');}
+  if(s3.step===2){
+    if(name!=='A'&&name!=='B')return fb3('Jetzt die Zirkelspitze in A oder B.','tip');
+    const AB=V.dist(s3.A,s3.B);
+    if(r<=AB/2+3)return fb3('Zu klein – die Kreise um A und B müssen sich schneiden. Nimm mehr als die halbe Strecke AB.','tip');
+    if(!calcC(r))return fb3('Zu groß – der Schnittpunkt läge außerhalb. Etwas kleiner!','tip');
+    save3();s3.circles.push({c,r});s3.first=name;s3.r1=r;s3.step=3;s3.lastR=r;
+    return fb3(`✓ Jetzt um ${name==='A'?'B':'A'} – gleiche Zirkelöffnung! (Einfach auf ${name==='A'?'B':'A'} tippen.)`,'good');}
+  if(s3.step===3){
+    const other=s3.first==='A'?'B':'A';
+    if(name!==other)return fb3(`Jetzt die Zirkelspitze in ${other}.`,'tip');
+    if(Math.abs(r-s3.r1)>1)return fb3(`Zirkel nicht verstellen! Gleicher Radius wie beim Kreis um ${s3.first}. Tipp einfach auf ${other}.`,'tip');
+    save3();s3.circles.push({c,r:s3.r1});const cc=calcC(s3.r1);s3.C=cc.C;s3.C2=cc.C2;s3.step=4;
+    return fb3('✓ Schnittpunkt C – jetzt das Lineal.','good');}}
+function addLine(n1,n2){
+  if(s3.step<4)return fb3('Erst mit dem Zirkel den Punkt C konstruieren.','tip');
+  if(s3.step>4)return;
+  const st=new Set([n1,n2]);
+  if(st.has('S')&&(st.has('C')||st.has("C'"))){save3();s3.step=5;done[3]=true;renderNav();return fb3('🎉 Geschafft! Die Gerade durch S und C ist die Winkelhalbierende.','good');}
+  return fb3('Verbinde S mit dem Schnittpunkt C.','tip');}
+function compassSVG(c,t){
+  const r=V.dist(c,t);if(r<2)return'';const Lc=200,mid=V.mul(V.add(c,t),.5);let n=V.norm({x:-(t.y-c.y),y:t.x-c.x});if(n.y>0)n=V.mul(n,-1);
+  const h=r<2*Lc?Math.sqrt(Lc*Lc-r*r/4):0,hg=V.add(mid,V.mul(n,h)),top=V.add(hg,V.mul(n,26));
+  return `<g opacity=".85"><line x1="${c.x}" y1="${c.y}" x2="${hg.x}" y2="${hg.y}" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>`+
+   `<line x1="${hg.x}" y1="${hg.y}" x2="${t.x}" y2="${t.y}" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>`+
+   `<line x1="${hg.x}" y1="${hg.y}" x2="${top.x}" y2="${top.y}" stroke="#475569" stroke-width="6" stroke-linecap="round"/>`+
+   `<circle cx="${hg.x}" cy="${hg.y}" r="7" fill="#334155"/><circle cx="${t.x}" cy="${t.y}" r="3.5" fill="${CQ}"/></g>`;}
+function previewR(){if(!drag3||drag3.t!=='z')return null;const c=pts3()[drag3.center];let r=V.dist(c,drag3.cur);
+  if(!drag3.moved)return s3.lastR;if(s3.lastR&&Math.abs(r-s3.lastR)<8)r=s3.lastR;return r;}
+function scene3(){
+  let s='';
+  if(s3.step===5)s+=halvesSVG(A3,70);
+  s+=legsSVG(A3,s3.step!==5);
+  s3.circles.forEach(o=>{s+=`<circle cx="${o.c.x}" cy="${o.c.y}" r="${o.r}" fill="none" stroke="#64748b" stroke-width="1.4" opacity=".75"/>`;});
+  if(s3.step===5){const u=V.norm(V.sub(s3.C,A3.S));const A={...A3,ubis:u};s+=bisSVG(A);}
+  if(drag3&&drag3.t==='z'){const c=pts3()[drag3.center],r=previewR();
+    if(r){const tp=drag3.moved?V.add(c,V.mul(V.norm(V.sub(drag3.cur,c)),r)):V.add(c,{x:r,y:0});
+      s+=`<circle cx="${c.x}" cy="${c.y}" r="${r}" fill="none" stroke="${CQ}" stroke-width="1.6" stroke-dasharray="5 5"/>`+compassSVG(c,tp)+
+      T(tp.x+14,tp.y+18,'r = '+fmt(r/CM)+' cm',{c:CQ,s:14,a:'start'});}}
+  if(drag3&&drag3.t==='l'){const a=pts3()[drag3.start];s+=`<line x1="${a.x}" y1="${a.y}" x2="${drag3.cur.x}" y2="${drag3.cur.y}" stroke="${CQ}" stroke-width="2.4" stroke-dasharray="7 5"/>`;}
+  if(pending){const a=pts3()[pending];s+=`<circle cx="${a.x}" cy="${a.y}" r="14" fill="none" stroke="${CQ}" stroke-width="2.4"/>`;}
+  const P=pts3(),nb={x:A3.ub.y,y:-A3.ub.x};
+  if(P.A){s+=dotSVG(P.A,INK,5)+T(P.A.x,P.A.y+20,'A',{s:16,w:700});const lb=V.add(P.B,V.mul(nb,20));s+=dotSVG(P.B,INK,5)+T(lb.x,lb.y,'B',{s:16,w:700});}
+  if(P.C)s+=dotSVG(P.C,s3.step===5?CW:CQ,6)+T(P.C.x+13,P.C.y-13,'C',{c:s3.step===5?CW:CQ,s:16,w:700,a:'start'});
+  if(P["C'"])s+=dotSVG(P["C'"],'#94a3b8',4.5);
+  return s;}
+const ICON_Z=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="4" r="2"/><path d="M11 6L6 21M13 6l5 15M17 18l1 3"/></svg>`;
+const ICON_L=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg>`;
+function panel3(){
+  const o=s3.first==='B'?['B','A']:['A','B'];
+  const items=['Kreis um S → A, B',`Kreis um ${o[0]}`,`Kreis um ${o[1]}, gleicher Radius → C`,'Lineal: S mit C verbinden'];
+  let h=`<div class="kicker">Schritt 3 · Konstruieren</div><h2>Mit Zirkel und Lineal</h2>
+  <div class="tools"><button data-t="zirkel" class="${tool==='zirkel'?'on':''}">${ICON_Z}Zirkel</button><button data-t="lineal" class="${tool==='lineal'?'on':''}">${ICON_L}Lineal</button></div>
+  <ol class="steps">${items.map((t,j)=>`<li class="${s3.step>j+1?'done':(s3.step===j+1?'cur':'')}"><b>${s3.step>j+1?'✓':j+1}</b>${t}</li>`).join('')}</ol>`;
+  h+=s3.fb?`<div class="fb ${s3.fb.kind}">${s3.fb.msg}</div>`:`<div class="fb" style="color:var(--muted)">${tool==='zirkel'?'Zirkelspitze auf einen Punkt, dann ziehen.':'Von Punkt zu Punkt ziehen.'}</div>`;
+  if(s3.step===5)h+=`<div class="merke"><b>So geht’s</b><br>① Kreis um S<br>② Kreise um A und B, gleicher Radius<br>③ S mit C verbinden</div>`;
+  h+=`<div class="row"><button class="ghost" id="undo" ${hist3.length?'':'disabled'}>↶ Zurück</button><button class="ghost" id="neww">Neuer Winkel</button></div>`;
+  return h;}
+function bind3(){
+  panel.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tool=b.dataset.t;pending=null;s3.fb=null;renderPanel();renderScene();});
+  $('#undo').onclick=undo3;
+  $('#neww').onclick=()=>{let th;do{th=40+5*Math.floor(Math.random()*17);}while(th===A3.thDeg);A3=makeAngle(th>95?400:330,545,th);reset3();done[3]=false;renderNav();renderPanel();renderScene();};}
+const H3={
+  down(p){
+    if(s3.step===5)return;
+    const n=nearest(p);
+    if(tool==='zirkel'){
+      if(s3.step===4){fb3('Jetzt brauchst du das <b>Lineal</b>.','tip');renderPanel();return;}
+      if(!n){fb3('Setze die Zirkelspitze auf einen Punkt.','tip');renderPanel();return;}
+      drag3={t:'z',center:n,cur:p,start:p,moved:false};}
+    else{
+      if(s3.step<4){fb3('Hier brauchst du zuerst den <b>Zirkel</b>.','tip');renderPanel();return;}
+      if(pending&&n&&n!==pending){addLine(pending,n);pending=null;renderPanel();renderScene();return;}
+      if(!n){pending=null;fb3('Leg das Lineal an zwei Punkte an.','tip');renderPanel();renderScene();return;}
+      drag3={t:'l',start:n,cur:p,down:p,moved:false};}
+    renderScene();},
+  move(p){
+    if(!drag3){svg.style.cursor=nearest(p)?'pointer':'crosshair';return;}
+    drag3.cur=p;if(V.dist(p,drag3.start.x!==undefined?drag3.start:drag3.down)>6)drag3.moved=true;renderScene();},
+  up(){
+    if(!drag3)return;const d=drag3;drag3=null;
+    if(d.t==='z'){
+      const c=pts3()[d.center];let r=V.dist(c,d.cur);
+      if(!d.moved){if(s3.lastR)r=s3.lastR;else{fb3('Zieh vom Punkt weg, um den Radius einzustellen.','tip');renderPanel();renderScene();return;}}
+      else if(s3.lastR&&Math.abs(r-s3.lastR)<8)r=s3.lastR;
+      addCircle(d.center,r);}
+    else{
+      const n=nearest(d.cur);
+      if(!d.moved||n===d.start)pending=d.start;
+      else if(n)addLine(d.start,n);
+      else fb3('Zieh das Lineal bis zu einem zweiten Punkt.','tip');}
+    renderPanel();renderScene();}
+};
+
+/* ---------- framework ---------- */
+function svgPt(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());return{x:q.x,y:q.y};}
+const HS={1:H1,2:H2,3:H3};
+svg.addEventListener('pointerdown',e=>{e.preventDefault();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  try{svg.setPointerCapture(e.pointerId);}catch(_){}HS[step].down(svgPt(e),e);});
+svg.addEventListener('pointermove',e=>HS[step].move(svgPt(e),e));
+['pointerup','pointercancel'].forEach(t=>svg.addEventListener(t,e=>HS[step].up(svgPt(e),e)));
+svg.addEventListener('contextmenu',e=>e.preventDefault());
+
+function renderScene(){scene.innerHTML=step===1?scene1():step===2?scene2():scene3();}
+function renderPanel(){panel.innerHTML=step===1?panel1():step===2?panel2():panel3();(step===1?bind1:step===2?bind2:bind3)();}
+function renderNav(){
+  nav.innerHTML=[[1,'Messen'],[2,'Entdecken'],[3,'Konstruieren']].map(([n,t])=>`<button data-s="${n}" class="${step===n?'on':''} ${done[n]?'ok':''}"><span class="n">${done[n]?'✓':n}</span>${t}</button>`).join('');
+  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>setStep(+b.dataset.s));
+  window.SCORM&&window.SCORM.progress(done);}
+function setStep(n){step=n;s1.drag=null;s1.ptrs.clear();s2.drag=false;drag3=null;svg.style.cursor='default';renderNav();renderPanel();renderScene();}
+setStep(1);
+})();
+</script>
+<script>
+(function(){
+  const d=document,el=d.documentElement,b=d.getElementById('fs');
+  const can=d.fullscreenEnabled||d.webkitFullscreenEnabled;
+  if(!can)return;b.classList.add('show');
+  const isFs=()=>d.fullscreenElement||d.webkitFullscreenElement;
+  b.onclick=()=>{try{
+    if(isFs())(d.exitFullscreen||d.webkitExitFullscreen).call(d);
+    else{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(r&&r.catch)r.catch(()=>{});}
+  }catch(e){}};
+})();
+</script>
+</body>
+</html>
