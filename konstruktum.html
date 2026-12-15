@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Zirkel und Lineal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundlich und klar wie ein gutes Schulheft – nichts lenkt von der Konstruktion ab
+   IDEA: ein Blatt Karopapier: Bleistift (Gegebenes), Füller (eigene Konstruktion), Rotstift (erreichtes Ziel)
+   PICTURE: die Zeichenfläche selbst, randlos, darunter die Werkzeuge wie ein Federmäppchen
+   COLOUR and TYPE: Papierweiß, Füllerblau, Rotstift, Grafit; Fredoka für Titel, Atkinson Hyperlegible für Text
+   LAYOUT: Kopfzeile mit Aufgabe, Fläche füllt den Rest, große Werkzeugtasten unten (Tablet) */
+:root{color-scheme:light;--bg:#f4f1e8;--paper:#fffdf7;--grid:#d9e5f2;--ink:#1f2329;--muted:#5d6470;--given:#2a2d33;--pen:#1f5fd1;--tool:#7a3fc4;--red:#e2412e;--bar:#ffffff;--line:#e2ded3;--chip:#efebe0;--cand:#9aa6b5}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101318;--paper:#171b21;--grid:#232b36;--ink:#e9ebef;--muted:#9da5b1;--given:#e3e5e9;--pen:#74a6ff;--tool:#c09cf5;--red:#ff6b57;--bar:#1c2128;--line:#2b323c;--chip:#262d37;--cand:#5d6878}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101318;--paper:#171b21;--grid:#232b36;--ink:#e9ebef;--muted:#9da5b1;--given:#e3e5e9;--pen:#74a6ff;--tool:#c09cf5;--red:#ff6b57;--bar:#1c2128;--line:#2b323c;--chip:#262d37;--cand:#5d6878}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;display:grid;grid-template-rows:auto auto 1fr auto;height:100vh;height:100dvh;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+header{display:flex;align-items:center;gap:8px;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:var(--bar);border-bottom:1px solid var(--line)}
+h1{font:600 clamp(19px,2.6vw,26px)/1.1 Fredoka,sans-serif;margin:0 4px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{min-height:46px;min-width:46px;padding:0 12px;border-radius:12px;background:var(--chip);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700}
+.hb svg{width:22px;height:22px}
+#moves{font-weight:700;white-space:nowrap;padding:0 6px;font-variant-numeric:tabular-nums}
+#moves small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+#task{padding:10px max(16px,env(safe-area-inset-left));background:var(--bar);border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+#task p{margin:0;flex:1 1 320px;font-size:17px}
+#goal{font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap;padding-top:2px}
+#hint{flex-basis:100%;margin:0;color:var(--pen);font-size:15px}
+#stage{position:relative;overflow:hidden;background:var(--paper)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#step{position:absolute;left:12px;top:12px;background:var(--bar);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:15px;font-weight:700;pointer-events:none;box-shadow:0 2px 8px #0001}
+#zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px}
+#zoom button{width:48px;height:48px;border-radius:14px;background:var(--bar);border:1px solid var(--line);font-size:24px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 8px #0001}
+#zoom svg{width:22px;height:22px}
+#tools{display:flex;gap:8px;overflow-x:auto;padding:10px max(12px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom));background:var(--bar);border-top:1px solid var(--line);scrollbar-width:none}
+.tool{flex:1 0 92px;min-height:72px;border-radius:16px;background:var(--chip);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 8px;font-size:14px;font-weight:700;border:2px solid transparent;position:relative;white-space:nowrap}
+.tool svg{width:30px;height:30px}
+.tool.on{border-color:var(--pen);background:var(--paper);color:var(--pen)}
+.tool.locked{opacity:.55}
+.tool small{font-size:12px;font-weight:700;display:flex;align-items:center;gap:3px;color:var(--muted)}
+.tool small svg{width:12px;height:12px}
+.tool.new::after{content:"neu";position:absolute;top:4px;right:6px;background:var(--red);color:#fff;font-size:11px;border-radius:6px;padding:0 5px}
+#toast{position:fixed;left:50%;top:84px;transform:translate(-50%,-20px);opacity:0;background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:14px;font-weight:700;pointer-events:none;transition:.25s;max-width:90vw;text-align:center;z-index:30}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.big{background:var(--red);color:#fff;font:600 22px Fredoka,sans-serif;padding:18px 28px}
+.ov{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:20;padding:16px}
+.ov[hidden]{display:none}
+.sheet{background:var(--bar);border-radius:22px;width:min(920px,100%);max-height:100%;overflow:auto;padding:22px clamp(16px,3vw,32px) 28px;box-shadow:0 20px 60px #0004}
+.mh{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.mh h2{font:600 32px/1.05 Fredoka,sans-serif;margin:0;flex:1}
+h3{font:600 20px Fredoka,sans-serif;margin:22px 0 10px}
+#prog{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:8px 0 4px}
+.meter{background:var(--chip);border-radius:14px;padding:12px 14px}
+.meter b{display:flex;justify-content:space-between;gap:8px}
+.meter .bar{height:10px;border-radius:6px;background:var(--line);margin-top:8px;overflow:hidden}
+.meter .bar i{display:block;height:100%;background:var(--pen);border-radius:6px}
+.meter p{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.lt{min-height:84px;border-radius:14px;background:var(--chip);padding:10px 12px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;border:2px solid transparent}
+.lt.cur{border-color:var(--pen)}
+.lt:disabled{opacity:.45;cursor:default}
+.lt span{font-size:13px;color:var(--muted);font-weight:700}
+.lt b{font-size:16px;line-height:1.2}
+.st{color:var(--red);letter-spacing:2px;font-size:15px}
+.st .off{color:var(--line)}
+details{margin-top:24px;background:var(--chip);border-radius:14px;padding:4px 14px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.row{display:flex;align-items:center;gap:10px;min-height:44px}
+.row input[type=checkbox]{width:22px;height:22px}
+.danger{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--red);color:var(--red);font-weight:700;margin:6px 0 12px}
+.codebox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--chip);border-radius:14px;padding:12px 14px;margin-top:12px}
+.codebox>div{flex:1}
+.lbl{font-size:13px;color:var(--muted);font-weight:700}
+.code{font:700 clamp(22px,4vw,30px)/1.2 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:2px;white-space:nowrap}
+.cin{flex:1 1 320px;max-width:460px;height:58px;font:700 24px ui-monospace,Menlo,monospace;letter-spacing:1px;text-transform:uppercase;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);padding:0 12px}
+.msg{font-weight:700;font-size:15px;flex-basis:100%}
+#restore .hb,#tForm .hb{min-height:58px;padding:0 20px}
+.rep{width:100%;border-collapse:collapse;font-size:15px;margin-top:4px}
+.rep th,.rep td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+.rep td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rep .st{white-space:nowrap}
+.sum{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 8px}
+.sum span{background:var(--chip);border-radius:10px;padding:6px 10px;font-weight:700;font-size:15px}
+.win{background:var(--bar);border-radius:24px;padding:28px 28px 24px;width:min(420px,100%);text-align:center;box-shadow:0 20px 60px #0005}
+.win h2{font:600 34px/1.05 Fredoka,sans-serif;margin:0 0 6px}
+.win .big{font-size:44px;letter-spacing:8px;color:var(--red);margin:8px 0}
+.win p{margin:6px 0;color:var(--muted)}
+.wb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.wb button{min-height:50px;padding:0 18px;border-radius:14px;background:var(--chip);font-weight:700}
+.wb .pri{background:var(--pen);color:#fff}
+@media (max-width:600px){#moves small{display:none}.hb span{display:none}.tool{flex-basis:82px;min-height:66px;font-size:12px}#task p{font-size:16px}}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <button class="hb" id="bMenu" aria-label="Levelübersicht"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Level</span></button>
+  <h1 id="title">Zirkel und Lineal</h1>
+  <div id="moves"></div>
+  <button class="hb" id="bHint" aria-label="Tipp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Tipp</span></button>
+  <button class="hb" id="bUndo" aria-label="Rückgängig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button class="hb" id="bReset" aria-label="Neu beginnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+</header>
+<div id="task"><p id="tText"></p><div id="goal"></div><p id="hint" hidden></p></div>
+<main id="stage">
+  <canvas id="cv"></canvas>
+  <div id="step"></div>
+  <div id="zoom">
+    <button id="zIn" aria-label="Vergrößern">+</button>
+    <button id="zOut" aria-label="Verkleinern">−</button>
+    <button id="zFit" aria-label="Ansicht anpassen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+</main>
+<nav id="tools"></nav>
+<div id="toast"></div>
+
+<div class="ov" id="menu" hidden>
+  <div class="sheet">
+    <div class="mh"><h2>Konstruieren mit Zirkel und Lineal</h2><button class="hb" id="bClose">Schließen</button></div>
+    <div id="prog"></div>
+    <h3>Mein Fortschritt</h3>
+    <div class="codebox">
+      <div><span class="lbl">Mein Code</span><div class="code" id="myCode"></div></div>
+      <button class="hb" id="bCopy">Kopieren</button>
+    </div>
+    <form id="restore" class="row" style="flex-wrap:wrap;margin-top:10px">
+      <input id="rIn" class="cin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" aria-label="Code zum Laden">
+      <button class="hb" type="submit">Fortschritt laden</button>
+      <span id="rMsg" class="msg"></span>
+    </form>
+    <div id="chapters"></div>
+    <details>
+      <summary>Für Lehrkräfte</summary>
+      <form id="gate">
+        <p style="margin:4px 0 8px">Bitte zuerst diese Aufgabe lösen:</p>
+        <p id="gQ" style="font:600 22px Fredoka,sans-serif;margin:0 0 10px"></p>
+        <div class="row" style="flex-wrap:wrap">
+          <input id="gA" inputmode="decimal" autocomplete="off" aria-label="Antwort" style="width:140px;height:46px;font-size:18px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);padding:0 12px">
+          <button class="hb" type="submit">Prüfen</button>
+        </div>
+        <p id="gMsg" style="margin:8px 0 12px;color:var(--red);font-weight:700;min-height:1.4em"></p>
+      </form>
+      <div id="teachOpts" hidden>
+      <label class="row"><input type="checkbox" id="optAll"> Alle Level freischalten</label>
+      <label class="row"><input type="checkbox" id="optTools"> Mittelsenkrechte und Winkelhalbierende sofort freischalten</label>
+      <p style="margin:6px 0;font-size:14px;color:var(--muted)">Gewertet werden nur exakte Konstruktionen: Jedes Werkzeug lässt sich nur an gegebenen oder konstruierten Punkten (Schnittpunkten) ansetzen. Freie Punkte nach Augenmaß gibt es nicht. Der Fortschritt wird nur in diesem Browser gespeichert.</p>
+      <h3 style="margin-top:8px">Lernstand eines Codes ansehen</h3>
+      <form id="tForm" class="row" style="flex-wrap:wrap">
+        <input id="tIn" class="cin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" aria-label="Code zum Ansehen">
+        <button class="hb" type="submit">Anzeigen</button>
+        <span id="tMsg" class="msg"></span>
+      </form>
+      <div id="tOut"></div>
+      <button class="danger" id="bWipe">Fortschritt auf diesem Gerät zurücksetzen</button>
+      </div>
+    </details>
+  </div>
+</div>
+
+<div class="ov" id="winOv" hidden>
+  <div class="win">
+    <h2 id="wTitle">Exakt konstruiert!</h2>
+    <div class="big" id="wStars"></div>
+    <p id="wMoves"></p>
+    <p id="wTip"></p>
+    <p>Dein Code: <b id="wCode" style="color:var(--ink);letter-spacing:1px"></b></p>
+    <div class="wb"><button id="wAgain">Nochmal</button><button id="wMenu">Übersicht</button><button class="pri" id="wNext">Weiter</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const EPS=1e-6, UNLOCK=5, KEY='zirkel-lineal-v1';
+let save={stars:{},perp:0,bis:0,all:false,allTools:false,seen:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+
+/* ---------- Vektoren ---------- */
+const V=(x,y)=>({x,y});
+const add=(a,b)=>V(a.x+b.x,a.y+b.y), sub=(a,b)=>V(a.x-b.x,a.y-b.y), mul=(a,k)=>V(a.x*k,a.y*k);
+const dot=(a,b)=>a.x*b.x+a.y*b.y, crs=(a,b)=>a.x*b.y-a.y*b.x, len=a=>Math.hypot(a.x,a.y);
+const dist=(a,b)=>len(sub(a,b)), nrm=a=>mul(a,1/len(a)), mid=(a,b)=>V((a.x+b.x)/2,(a.y+b.y)/2);
+const perp=a=>V(-a.y,a.x), rot=(a,t)=>V(a.x*Math.cos(t)-a.y*Math.sin(t),a.x*Math.sin(t)+a.y*Math.cos(t));
+const xy=o=>V(o.x,o.y);
+const polar=(M,r,deg)=>V(M.x+r*Math.cos(deg*Math.PI/180),M.y+r*Math.sin(deg*Math.PI/180));
+
+/* ---------- Geometrie-Kern ---------- */
+const ldist=(o,p)=>Math.abs(crs(sub(o.b,o.a),sub(p,o.a)))/len(sub(o.b,o.a));
+function inRange(o,p){if(o.k==='line')return true;const d=sub(o.b,o.a),t=dot(sub(p,o.a),d)/dot(d,d);return o.k==='seg'?t>-1e-9&&t<1+1e-9:t>-1e-9}
+function llInt(o1,o2){const d1=sub(o1.b,o1.a),d2=sub(o2.b,o2.a),den=crs(d1,d2);if(Math.abs(den)<1e-12)return[];return[add(o1.a,mul(d1,crs(sub(o2.a,o1.a),d2)/den))]}
+function lcInt(l,c){const d=sub(l.b,l.a),f=sub(l.a,c.c),A=dot(d,d),B=2*dot(f,d),C=dot(f,f)-c.r*c.r;let D=B*B-4*A*C;if(D<-1e-12)return[];if(D<0)D=0;const s=Math.sqrt(D);
+  const p1=add(l.a,mul(d,(-B-s)/(2*A))),p2=add(l.a,mul(d,(-B+s)/(2*A)));return dist(p1,p2)<1e-9?[p1]:[p1,p2]}
+function ccInt(a,b){const d=dist(a.c,b.c);if(d<1e-12||d>a.r+b.r+1e-9||d<Math.abs(a.r-b.r)-1e-9)return[];const x=(a.r*a.r-b.r*b.r+d*d)/(2*d);let h2=a.r*a.r-x*x;if(h2<0)h2=0;const h=Math.sqrt(h2),u=mul(sub(b.c,a.c),1/d),m=add(a.c,mul(u,x)),n=perp(u);return h<1e-9?[m]:[add(m,mul(n,h)),add(m,mul(n,-h))]}
+function inter(o1,o2){let p;if(o1.t==='l'&&o2.t==='l')p=llInt(o1,o2);else if(o1.t==='l')p=lcInt(o1,o2);else if(o2.t==='l')p=lcInt(o2,o1);else p=ccInt(o1,o2);
+  return p.filter(q=>(o1.t!=='l'||inRange(o1,q))&&(o2.t!=='l'||inRange(o2,q)))}
+
+/* ---------- Level-Bausteine ---------- */
+const gp=(lab,x,y)=>({t:'p',x,y,lab,g:1});
+const gl=(k,A,B)=>({t:'l',k,a:xy(A),b:xy(B),g:1});
+const gc=(C,r)=>({t:'c',c:xy(C),r,g:1});
+const TL=(a,b)=>({t:'l',a:xy(a),b:xy(b)}), TC=(c,r)=>({t:'c',c:xy(c),r}), TP=p=>({t:'p',x:p.x,y:p.y});
+const tri=(A,B,C)=>[A,B,C,gl('seg',A,B),gl('seg',B,C),gl('seg',C,A)];
+const pb=(A,B)=>{const m=mid(A,B);return TL(m,add(m,perp(sub(B,A))))};
+const lineInt=(a1,b1,a2,b2)=>llInt({a:a1,b:b1},{a:a2,b:b2})[0];
+const foot=(P,A,B)=>{const d=sub(B,A);return add(A,mul(d,dot(sub(P,A),d)/dot(d,d)))};
+const circum=(A,B,C)=>{const m1=mid(A,B),m2=mid(B,C);return lineInt(m1,add(m1,perp(sub(B,A))),m2,add(m2,perp(sub(C,B))))};
+const incenter=(A,B,C)=>{const a=dist(B,C),b=dist(A,C),c=dist(A,B),s=a+b+c;return V((a*A.x+b*B.x+c*C.x)/s,(a*A.y+b*B.y+c*C.y)/s)};
+const bisDir=(S,A,B)=>add(nrm(sub(A,S)),nrm(sub(B,S)));
+
+const CH=['Erste Schritte','Mittelsenkrechte und Lot','Winkel','Dreiecke und Vierecke','Kreise'];
+const LEVELS=[
+{ch:0,name:'Gerade',par:1,tool:'line',task:'Zeichne die Gerade durch A und B.',hint:'Wähle »Gerade«, tippe auf A und dann auf B – oder ziehe mit dem Finger von A nach B.',
+ make(){const A=gp('A',-1.5,.3),B=gp('B',1.3,-.4);return{g:[A,B],sol:[[TL(A,B)]]}}},
+{ch:0,name:'Kreis',par:1,tool:'circle',task:'Zeichne den Kreis um M, der durch A geht.',hint:'Zirkel: zuerst den Mittelpunkt M antippen, dann den Punkt A, durch den der Kreis gehen soll.',
+ make(){const M=gp('M',0,0),A=gp('A',1.2,.5);return{g:[M,A],sol:[[TC(M,dist(M,A))]]}}},
+{ch:0,name:'Schnittpunkte',par:0,tool:'point',task:'Markiere beide Schnittpunkte der zwei Kreise.',hint:'Wähle »Punkt« und tippe auf die Stellen, an denen sich die Kreise schneiden. Nur Schnittpunkte sind erlaubt – das macht jede Konstruktion exakt.',
+ make(){const A=gp('A',-.7,0),B=gp('B',.7,0),h=Math.sqrt(1.96-.49);return{g:[A,B,gc(A,1.4),gc(B,1.4)],sol:[[TP(V(0,h)),TP(V(0,-h))]]}}},
+{ch:0,name:'Gleichseitiges Dreieck',par:4,tool:'circle',task:'Konstruiere ein gleichseitiges Dreieck mit der Seite AB.',hint:'Die dritte Ecke ist von A und von B genauso weit entfernt wie A von B. Zwei Kreise zeigen dir, wo sie liegt.',
+ make(){const A=gp('A',-1,-.6),B=gp('B',1,-.6),C1=V(0,-.6+Math.sqrt(3)),C2=V(0,-.6-Math.sqrt(3));return{g:[A,B,gl('seg',A,B)],sol:[[TL(A,C1),TL(B,C1)],[TL(A,C2),TL(B,C2)]]}}},
+
+{ch:1,name:'Mittelsenkrechte',par:3,task:'Konstruiere die Mittelsenkrechte der Strecke AB.',hint:'Zeichne den Kreis um A durch B und den Kreis um B durch A. Die Gerade durch ihre beiden Schnittpunkte ist die Mittelsenkrechte.',
+ make(){const A=gp('A',-1.1,-.3),B=gp('B',1,.45);return{g:[A,B,gl('seg',A,B)],sol:[[pb(A,B)]]}}},
+{ch:1,name:'Mittelpunkt',par:3,task:'Konstruiere den Mittelpunkt der Strecke AB.',hint:'Die Mittelsenkrechte schneidet die Strecke genau in der Mitte. Markiere diesen Schnittpunkt mit »Punkt«.',
+ make(){const A=gp('A',-1.2,.4),B=gp('B',1.3,-.35);return{g:[A,B,gl('seg',A,B)],sol:[[TP(mid(A,B))]]}}},
+{ch:1,name:'Spiegelpunkt',par:2,task:'Spiegle den Punkt P an der Geraden g.',hint:'Jeder Punkt von g ist von P und vom Spiegelpunkt gleich weit entfernt. Zwei Kreise um A und B genügen.',
+ make(){const A=gp('A',-1.4,-.5),B=gp('B',1.3,-.1),P=gp('P',.2,.9),F=foot(P,A,B);return{g:[A,B,P,gl('line',A,B)],sol:[[TP(sub(mul(F,2),P))]]}}},
+{ch:1,name:'Lot fällen',par:3,task:'Fälle das Lot von P auf die Gerade g.',hint:'Spiegle P an g. Die Gerade durch P und seinen Spiegelpunkt steht senkrecht auf g.',
+ make(){const A=gp('A',-1.4,-.4),B=gp('B',1.4,-.7),P=gp('P',-.1,1);return{g:[A,B,P,gl('line',A,B)],sol:[[TL(P,foot(P,A,B))]]}}},
+{ch:1,name:'Lot errichten',par:4,task:'Errichte in P die Senkrechte zur Geraden g.',hint:'Der Kreis um P durch Q liefert auf g einen zweiten Punkt Q′. Dann ist P die Mitte von QQ′ – und du kennst die Mittelsenkrechte.',
+ make(){const P=gp('P',0,-.2),Q=gp('Q',1.1,.1);return{g:[P,Q,gl('line',P,Q)],sol:[[TL(P,add(P,perp(sub(Q,P))))]]}}},
+{ch:1,name:'Umkreis',par:7,task:'Konstruiere den Umkreis des Dreiecks ABC.',hint:'Der Umkreismittelpunkt ist von allen Ecken gleich weit entfernt. Er liegt auf den Mittelsenkrechten der Seiten.',
+ make(){const A=gp('A',-1.3,-.7),B=gp('B',1.4,-.5),C=gp('C',.2,1.1),O=circum(A,B,C);return{g:tri(A,B,C),sol:[[TC(O,dist(O,A))]]}}},
+
+{ch:2,name:'Winkel halbieren',par:4,task:'Konstruiere die Winkelhalbierende des Winkels bei S.',hint:'Ein Kreis um S schneidet beide Schenkel im gleichen Abstand. Von diesen zwei Punkten aus geht es weiter wie bei der Mittelsenkrechten.',
+ make(){const S=gp('S',-1.2,-.7),A=gp('A',1.4,-.35),B=gp('B',.1,1.2);return{g:[S,A,B,gl('ray',S,A),gl('ray',S,B)],sol:[[TL(S,add(S,bisDir(S,A,B)))]]}}},
+{ch:2,name:'Stumpfer Winkel',par:4,task:'Halbiere den stumpfen Winkel bei S.',hint:'Gleiches Vorgehen wie beim spitzen Winkel: Kreis um S, dann zwei gleich große Kreise um die Schnittpunkte mit den Schenkeln.',
+ make(){const S=gp('S',.1,-.7),A=gp('A',1.5,-.3),B=gp('B',-1.4,.1);return{g:[S,A,B,gl('ray',S,A),gl('ray',S,B)],sol:[[TL(S,add(S,bisDir(S,A,B)))]]}}},
+{ch:2,name:'45°-Winkel',par:7,task:'Konstruiere eine Gerade durch S, die mit g einen Winkel von 45° bildet.',hint:'Errichte zuerst in S das Lot auf g (90°). Halbiere dann den rechten Winkel.',
+ make(){const S=gp('S',-.9,-.6),A=gp('A',.5,-.6);return{g:[S,A,gl('line',S,A)],sol:[[TL(S,add(S,V(1,1)))],[TL(S,add(S,V(1,-1)))]]}}},
+{ch:2,name:'30°-Winkel',par:4,task:'Konstruiere eine Gerade durch S, die mit dem Strahl SA einen Winkel von 30° bildet.',hint:'Ein gleichseitiges Dreieck über SA liefert 60°. Halbiere diesen Winkel.',
+ make(){const S=gp('S',-1.2,-.6),A=gp('A',.6,-.6),d=sub(A,S);return{g:[S,A,gl('ray',S,A)],sol:[[TL(S,add(S,rot(d,Math.PI/6)))],[TL(S,add(S,rot(d,-Math.PI/6)))]]}}},
+{ch:2,name:'Winkel übertragen',par:4,task:'Übertrage den Winkel bei S an den Strahl mit dem Anfangspunkt T.',hint:'Nutze »Abtragen«: Es nimmt einen Abstand in den Zirkel und setzt ihn an einem anderen Punkt ein. Übertrage zuerst den Kreisbogen um S, dann den Abstand der beiden Bogenpunkte.',
+ make(){const S=gp('S',-1.6,-.4),A=gp('A',-.3,-.6),B=gp('B',-.9,.8),T=gp('T',.4,-.9),Q=gp('',1.8,-.5);const u=sub(A,S),v=sub(B,S),al=Math.atan2(crs(u,v),dot(u,v)),w=sub(Q,T);
+  return{g:[S,A,B,T,Q,gl('ray',S,A),gl('ray',S,B),gl('ray',T,Q)],sol:[[TL(T,add(T,rot(w,al)))],[TL(T,add(T,rot(w,-al)))]]}}},
+
+{ch:3,name:'Parallele',par:3,task:'Konstruiere die Parallele zu g durch den Punkt P.',hint:'Ergänze A, B und P zu einem Parallelogramm: Trage mit »Abtragen« den Abstand AB an P und den Abstand AP an B ab.',
+ make(){const A=gp('A',-1.4,-.6),B=gp('B',1.3,-.3),P=gp('P',-.4,.8);return{g:[A,B,P,gl('line',A,B)],sol:[[TL(P,add(P,sub(B,A)))]]}}},
+{ch:3,name:'Quadrat',par:9,task:'Konstruiere ein Quadrat mit der Seite AB.',hint:'Errichte in A das Lot auf AB. Der Kreis um A durch B liefert darauf die Ecke D. Die vierte Ecke C ist von B und D je |AB| entfernt.',
+ make(){const A=gp('A',-.7,-.8),B=gp('B',.8,-.8),n=perp(sub(B,A)),s=[];for(const k of[1,-1]){const D=add(A,mul(n,k)),C=add(B,mul(n,k));s.push([TL(A,D),TL(B,C),TL(D,C)])}return{g:[A,B,gl('seg',A,B)],sol:s}}},
+{ch:3,name:'Schwerpunkt',par:8,task:'Konstruiere den Schwerpunkt des Dreiecks ABC.',hint:'Der Schwerpunkt ist der Schnittpunkt der Seitenhalbierenden. Eine Seitenhalbierende verbindet eine Ecke mit der Mitte der gegenüberliegenden Seite.',
+ make(){const A=gp('A',-1.4,-.8),B=gp('B',1.5,-.6),C=gp('C',.1,1.2);return{g:tri(A,B,C),sol:[[TP(V((A.x+B.x+C.x)/3,(A.y+B.y+C.y)/3))]]}}},
+{ch:3,name:'Höhenschnittpunkt',par:6,task:'Konstruiere den Höhenschnittpunkt des Dreiecks ABC.',hint:'Eine Höhe ist das Lot von einer Ecke auf die gegenüberliegende Seite. Zwei Höhen genügen.',
+ make(){const A=gp('A',-1.5,-.8),B=gp('B',1.4,-.8),C=gp('C',-.3,1.2);return{g:tri(A,B,C),sol:[[TP(lineInt(C,foot(C,A,B),A,foot(A,B,C)))]]}}},
+{ch:3,name:'Inkreismittelpunkt',par:8,task:'Konstruiere den Mittelpunkt des Inkreises von ABC.',hint:'Der Inkreismittelpunkt ist von allen Seiten gleich weit entfernt. Er liegt auf den Winkelhalbierenden.',
+ make(){const A=gp('A',-1.4,-.8),B=gp('B',1.6,-.8),C=gp('C',-.2,1.3);return{g:tri(A,B,C),sol:[[TP(incenter(A,B,C))]]}}},
+{ch:3,name:'Inkreis',par:12,task:'Konstruiere den Inkreis des Dreiecks ABC.',hint:'Konstruiere zuerst den Inkreismittelpunkt I. Der Radius ist der Abstand von I zu einer Seite – dafür brauchst du das Lot von I auf diese Seite.',
+ make(){const A=gp('A',-1.5,-.7),B=gp('B',1.5,-.9),C=gp('C',0,1.3),I=incenter(A,B,C);return{g:tri(A,B,C),sol:[[TC(I,dist(I,foot(I,A,B)))]]}}},
+
+{ch:4,name:'Tangente',par:5,task:'Konstruiere die Tangente an den Kreis im Punkt P.',hint:'Die Tangente steht senkrecht auf dem Radius MP. Errichte also in P das Lot zur Geraden MP.',
+ make(){const M=gp('M',-.3,-.3),P=polar(M,1.2,50),Pp=gp('P',P.x,P.y);return{g:[M,Pp,gc(M,1.2)],sol:[[TL(P,add(P,perp(sub(P,M))))]]}}},
+{ch:4,name:'Sechseck',par:4,task:'Konstruiere die fünf fehlenden Ecken des regelmäßigen Sechsecks im Kreis.',hint:'Der Radius passt genau sechsmal als Sehne in den Kreis. Zeichne Kreise mit dem gleichen Radius um die Ecken.',
+ make(){const M=gp('M',0,0),A=gp('A',1.3,0),s=[];for(let k=1;k<6;k++)s.push(TP(polar(M,1.3,60*k)));return{g:[M,A,gc(M,1.3)],sol:[s]}}},
+{ch:4,name:'Kreismittelpunkt',par:6,task:'Der Mittelpunkt des Kreises ist verloren gegangen. Konstruiere ihn.',hint:'Der Mittelpunkt ist von A, B und C gleich weit entfernt. Er liegt auf den Mittelsenkrechten der Sehnen.',
+ make(){const O=V(.1,0),r=1.3,A=polar(O,r,205),B=polar(O,r,330),C=polar(O,r,95);return{g:[gc(O,r),gp('A',A.x,A.y),gp('B',B.x,B.y),gp('C',C.x,C.y)],sol:[[TP(O)]]}}},
+{ch:4,name:'Tangente von außen',par:6,task:'Konstruiere eine Tangente von P an den Kreis um M.',hint:'Thaleskreis! Im Berührpunkt T ist der Winkel MTP ein rechter Winkel. Konstruiere die Mitte von MP und zeichne den Kreis über MP.',
+ make(){const M=gp('M',-.8,0),P=gp('P',1.6,.3),k=gc(M,.9),H=mid(M,P),T=ccInt(k,{c:H,r:dist(H,M)});return{g:[M,P,k],sol:T.map(t=>[TL(P,t)])}}},
+];
+
+/* ---------- Werkzeuge ---------- */
+const IC={
+ point:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 27 27 5M5 5l22 22" opacity=".45"/><circle cx="16" cy="16" r="4.5" fill="currentColor"/></svg>',
+ line:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 26 30 6"/><circle cx="9" cy="21" r="3" fill="currentColor"/><circle cx="23" cy="11" r="3" fill="currentColor"/></svg>',
+ seg:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 23 25 9"/><circle cx="7" cy="23" r="3" fill="currentColor"/><circle cx="25" cy="9" r="3" fill="currentColor"/></svg>',
+ circle:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="16" cy="16" r="11"/><path d="M16 16 24 8"/><circle cx="16" cy="16" r="2.6" fill="currentColor"/></svg>',
+ copy:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="5" r="2.4"/><path d="M15 7 8 27M17 7l7 20M10 20h12"/></svg>',
+ perp:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20h22"/><path d="M16 4v24" stroke-dasharray="3 3"/><circle cx="5" cy="20" r="2.6" fill="currentColor"/><circle cx="27" cy="20" r="2.6" fill="currentColor"/><path d="M9 18v4M23 18v4"/></svg>',
+ bis:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M28 26H5l20-19"/><path d="M5 26 29 16" stroke-dasharray="3 3"/></svg>',
+};
+const LOCK='<svg viewBox="0 0 12 12" fill="currentColor"><path d="M3 5V4a3 3 0 0 1 6 0v1h.5a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5v-5a.5.5 0 0 1 .5-.5zm1.4 0h3.2V4a1.6 1.6 0 0 0-3.2 0z"/></svg>';
+const TOOLS=[
+ {id:'point',name:'Punkt',n:1,steps:['Schnittpunkt antippen']},
+ {id:'line',name:'Gerade',n:2,steps:['1. Punkt antippen','2. Punkt antippen']},
+ {id:'seg',name:'Strecke',n:2,steps:['Anfangspunkt antippen','Endpunkt antippen']},
+ {id:'circle',name:'Zirkel',n:2,steps:['Mittelpunkt antippen','Punkt auf dem Kreis antippen']},
+ {id:'copy',name:'Abtragen',n:3,steps:['Zirkel öffnen: 1. Punkt','Zirkel öffnen: 2. Punkt','Einstichpunkt antippen']},
+ {id:'perp',name:'Mittelsenkrechte',n:2,lock:'perp',steps:['1. Punkt antippen','2. Punkt antippen']},
+ {id:'bis',name:'Winkelhalbierende',n:3,lock:'bis',steps:['Punkt auf 1. Schenkel','Scheitelpunkt','Punkt auf 2. Schenkel']},
+];
+const TN={perp:'Mittelsenkrechte',bis:'Winkelhalbierende'};
+const unlocked=t=>!t.lock||save.allTools||save[t.lock]>=UNLOCK;
+
+/* ---------- Zustand ---------- */
+let LI=0,lvl,objs=[],hist=[],sel=[],cands=[],tool='line',solved=false,credited=new Set(),matched=new Set(),gstat={best:0,n:1};
+let view={s:100,ox:0,oy:0},W=0,H=0,dpr=1,fitted=false;
+const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage');
+const toS=p=>V(p.x*view.s+view.ox,-p.y*view.s+view.oy), toW=p=>V((p.x-view.ox)/view.s,-(p.y-view.oy)/view.s);
+const moves=()=>objs.filter(o=>!o.g&&o.t!=='p').length;
+
+function loadLevel(i){
+  LI=i;const L=LEVELS[i];lvl=L.make();objs=lvl.g.map(o=>({...o}));hist=[];sel=[];solved=false;credited=new Set();
+  if(L.tool)tool=L.tool;$('#hint').hidden=true;$('#hint').textContent=L.hint;
+  fit();after();renderTools();
+}
+function after(){
+  cands=[];const cur=objs.filter(o=>o.t!=='p'),pts=objs.filter(o=>o.t==='p');
+  for(let i=0;i<cur.length;i++)for(let j=i+1;j<cur.length;j++)for(const q of inter(cur[i],cur[j])){
+    if(pts.some(p=>dist(p,q)<1e-7)||cands.some(c=>dist(c,q)<1e-7))continue;cands.push(q)}
+  evalGoals();ui();req();
+}
+function isMatch(t,o){if(t.t!==o.t)return false;if(t.t==='p')return Math.hypot(o.x-t.x,o.y-t.y)<EPS;if(t.t==='c')return dist(o.c,t.c)<EPS&&Math.abs(o.r-t.r)<EPS;return ldist(o,t.a)<EPS&&ldist(o,t.b)<EPS}
+function evalGoals(){
+  matched=new Set();let ok=false,best=-1,bn=1;
+  for(const alt of lvl.sol){let n=0;for(const t of alt){const o=objs.find(o=>!o.g&&isMatch(t,o));if(o){n++;matched.add(o)}}
+    if(n===alt.length)ok=true;if(n/alt.length>best/bn){best=n;bn=alt.length}}
+  gstat={best,n:bn};
+  if(ok&&!solved){solved=true;const m=moves(),L=LEVELS[LI],st=m<=L.par?2:1;save.stars[LI]=Math.max(save.stars[LI]||0,st);persist();setTimeout(()=>showWin(m,st),650)}
+}
+
+/* ---------- Konstruieren ---------- */
+function same(q,o){if(q.t!==o.t)return false;if(q.t==='c')return dist(q.c,o.c)<EPS&&Math.abs(q.r-o.r)<EPS;if(q.t==='p')return dist(q,o)<EPS;
+  if(q.k!==o.k)return false;if(q.k==='seg')return(dist(q.a,o.a)<EPS&&dist(q.b,o.b)<EPS)||(dist(q.a,o.b)<EPS&&dist(q.b,o.a)<EPS);return ldist(q,o.a)<EPS&&ldist(q,o.b)<EPS}
+function push(o){hist.push(objs.length);objs.push(o)}
+function snapAt(sp,type){
+  const tol=(type==='mouse'?14:28)/view.s,w=toW(sp);let best=null,bd=tol;
+  for(const o of objs)if(o.t==='p'){const d=dist(o,w);if(d<bd){bd=d;best={p:o}}}
+  if(best)return best;
+  for(const c of cands){const d=dist(c,w);if(d<bd){bd=d;best={c}}}
+  return best;
+}
+const sPos=s=>s.p?xy(s.p):s.c;
+function pick(s){
+  let p=s.p;if(!p){p={t:'p',x:s.c.x,y:s.c.y};push(p);after()}
+  const T=TOOLS.find(t=>t.id===tool);if(tool==='point')return;
+  if(sel.length&&sel[sel.length-1]===p&&!(tool==='copy'&&sel.length===2))return;
+  if(tool==='bis'&&sel.includes(p))return;
+  sel.push(p);if(sel.length===T.n){build();sel=[]}
+  ui();req();
+}
+function build(){
+  const[a,b,c]=sel.map(xy);let o;
+  if(tool==='line')o={t:'l',k:'line',a,b};
+  else if(tool==='seg')o={t:'l',k:'seg',a,b};
+  else if(tool==='circle')o={t:'c',c:a,r:dist(a,b)};
+  else if(tool==='copy')o={t:'c',c,r:dist(a,b)};
+  else if(tool==='perp'){const m=mid(a,b);o={t:'l',k:'line',a:m,b:add(m,perp(sub(b,a))),tool:1}}
+  else{let u=bisDir(b,a,c);if(len(u)<1e-9)u=perp(sub(a,b));o={t:'l',k:'line',a:b,b:add(b,u),tool:1}}
+  if(o.t==='c'&&o.r<1e-9)return;
+  if(objs.some(q=>same(q,o))){toast('Das gibt es schon.');return}
+  push(o);if(o.t==='l'&&!o.tool)credit(o);after();
+}
+function lkey(L){const d=sub(L.b,L.a);let n=nrm(perp(d));if(n.x<-1e-9||(Math.abs(n.x)<1e-9&&n.y<0))n=mul(n,-1);return n.x.toFixed(4)+','+n.y.toFixed(4)+','+dot(n,L.a).toFixed(4)}
+function credit(L){
+  const dL=nrm(sub(L.b,L.a)),lin=objs.filter(o=>o.t==='l'&&o!==L);
+  for(let i=0;i<lin.length;i++)for(let j=i+1;j<lin.length;j++){
+    const o1=lin[i],o2=lin[j],X=llInt(o1,o2)[0];if(!X||!inRange(o1,X)||!inRange(o2,X)||ldist(L,X)>EPS)continue;
+    const s1=Math.abs(crs(dL,nrm(sub(o1.b,o1.a)))),s2=Math.abs(crs(dL,nrm(sub(o2.b,o2.a))));
+    if(s1<1e-6||s2<1e-6)continue;if(Math.abs(s1-s2)<1e-6)return award('bis','b'+lkey(L));
+  }
+  const pts=objs.filter(o=>o.t==='p');
+  for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+    const m=mid(pts[i],pts[j]),d=sub(pts[j],pts[i]);if(len(d)<1e-9)continue;
+    if(ldist(L,m)<EPS&&Math.abs(dot(dL,nrm(d)))<1e-6)return award('perp','p'+lkey(L));
+  }
+}
+function award(k,key){
+  if(credited.has(key))return;credited.add(key);
+  const was=save[k];save[k]++;persist();
+  if(was<UNLOCK&&save[k]>=UNLOCK&&!save.allTools){save.seen[k]=0;persist();renderTools();toast('Neues Werkzeug freigeschaltet: '+TN[k]+'!',true)}
+  else if(save[k]<UNLOCK)toast(TN[k]+' selbst konstruiert – '+save[k]+' von '+UNLOCK);
+}
+function undo(){if(!hist.length){sel=[];after();return}objs.length=hist.pop();sel=sel.filter(p=>objs.includes(p));if(!objs.includes(sel[0]))sel=[];after()}
+
+/* ---------- Ansicht ---------- */
+function fit(){
+  if(!W)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const inc=(x,y)=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)};
+  for(const o of lvl.g){if(o.t==='p')inc(o.x,o.y);else if(o.t==='l'){inc(o.a.x,o.a.y);inc(o.b.x,o.b.y)}else{inc(o.c.x-o.r,o.c.y-o.r);inc(o.c.x+o.r,o.c.y+o.r)}}
+  const D=Math.max(x1-x0,y1-y0,1.5),pad=D*.42,bw=x1-x0+2*pad,bh=y1-y0+2*pad;
+  view.s=Math.min(W/bw,H/bh);view.ox=W/2-(x0+x1)/2*view.s;view.oy=H/2+(y0+y1)/2*view.s;fitted=true;req();
+}
+function zoomAt(p,k){const w=toW(p);view.s=Math.min(3000,Math.max(8,view.s*k));view.ox=p.x-w.x*view.s;view.oy=p.y+w.y*view.s;req()}
+function resize(){const r=stage.getBoundingClientRect();if(fitted){view.ox+=(r.width-W)/2;view.oy+=(r.height-H)/2}W=r.width;H=r.height;dpr=window.devicePixelRatio||1;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);if(!fitted&&lvl)fit();req()}
+const ro=new ResizeObserver(resize);ro.observe(stage);
+
+/* ---------- Zeichnen ---------- */
+let pend=false,hover=null;const req=()=>{if(!pend){pend=true;requestAnimationFrame(draw)}};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function drawCurve(o,col,w,dash){
+  ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();
+  if(o.t==='c'){const c=toS(o.c);ctx.arc(c.x,c.y,o.r*view.s,0,Math.PI*2)}
+  else{const A=toS(o.a),B=toS(o.b),d=nrm(sub(B,A)),big=W+H+dist(A,V(W/2,H/2))*2;
+    const s=o.k==='line'?sub(A,mul(d,big)):A,e=o.k==='seg'?B:add(A,mul(d,big));ctx.moveTo(s.x,s.y);ctx.lineTo(e.x,e.y)}
+  ctx.stroke();ctx.setLineDash([]);
+}
+function dot2(p,r,col){const s=toS(p);ctx.fillStyle=col;ctx.beginPath();ctx.arc(s.x,s.y,r,0,Math.PI*2);ctx.fill()}
+function draw(){
+  pend=false;if(!lvl)return;const C={paper:css('--paper'),grid:css('--grid'),given:css('--given'),pen:css('--pen'),tool:css('--tool'),red:css('--red'),cand:css('--cand'),ink:css('--ink')};
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=C.paper;ctx.fillRect(0,0,W,H);
+  let st=.25;while(st*view.s<14)st*=2;while(st*view.s>48)st/=2;
+  const w0=toW(V(0,0)),w1=toW(V(W,H));ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let x=Math.floor(w0.x/st)*st;x<=w1.x;x+=st){const sx=Math.round(x*view.s+view.ox)+.5;ctx.moveTo(sx,0);ctx.lineTo(sx,H)}
+  for(let y=Math.floor(w1.y/st)*st;y<=w0.y;y+=st){const sy=Math.round(-y*view.s+view.oy)+.5;ctx.moveTo(0,sy);ctx.lineTo(W,sy)}
+  ctx.stroke();
+  for(const o of objs)if(o.t!=='p'){const m=matched.has(o);drawCurve(o,m?C.red:o.g?C.given:o.tool?C.tool:C.pen,m?3.6:o.g?2.2:1.9)}
+  ctx.globalAlpha=.75;for(const c of cands){const s=toS(c);ctx.strokeStyle=C.cand;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(s.x,s.y,4,0,Math.PI*2);ctx.stroke()}ctx.globalAlpha=1;
+  // Vorschau
+  if(sel.length&&hover&&!panning){const s=snapAt(hover,'touch'),h=s?sPos(s):toW(hover),a=xy(sel[0]);let pv=null;
+    if(tool==='line'||tool==='seg')pv={t:'l',k:tool==='seg'?'seg':'line',a,b:h};
+    else if(tool==='circle')pv={t:'c',c:a,r:dist(a,h)};
+    else if(tool==='perp'&&dist(a,h)>1e-6){const m=mid(a,h);pv={t:'l',k:'line',a:m,b:add(m,perp(sub(h,a)))}}
+    else if(tool==='copy')pv=sel.length===1?{t:'l',k:'seg',a,b:h}:{t:'c',c:h,r:dist(a,xy(sel[1]))};
+    else if(tool==='bis')pv=sel.length===1?{t:'l',k:'seg',a,b:h}:(dist(h,xy(sel[1]))>1e-6?{t:'l',k:'ray',a:xy(sel[1]),b:add(xy(sel[1]),bisDir(xy(sel[1]),a,h))}:null);
+    if(pv&&(pv.t==='c'?pv.r>1e-9:dist(pv.a,pv.b)>1e-9))drawCurve(pv,C.pen,1.6,[7,6]);}
+  for(const o of objs)if(o.t==='p'){const m=matched.has(o);dot2(o,o.g?5.5:m?6.5:4.5,m?C.red:o.g?C.given:C.pen)}
+  for(const p of sel){const s=toS(p);ctx.strokeStyle=C.red;ctx.lineWidth=3;ctx.beginPath();ctx.arc(s.x,s.y,12,0,Math.PI*2);ctx.stroke()}
+  ctx.font='700 18px "Atkinson Hyperlegible",sans-serif';ctx.fillStyle=C.ink;ctx.lineWidth=4;ctx.strokeStyle=C.paper;
+  for(const o of objs)if(o.t==='p'&&o.lab){const s=toS(o);ctx.strokeText(o.lab,s.x+9,s.y-9);ctx.fillText(o.lab,s.x+9,s.y-9)}
+}
+
+/* ---------- Eingabe ---------- */
+const ptrs=new Map();let gest=null,down=null,panning=false;
+const pos=e=>{const r=cv.getBoundingClientRect();return V(e.clientX-r.left,e.clientY-r.top)};
+cv.addEventListener('pointerdown',e=>{
+  cv.setPointerCapture(e.pointerId);const p=pos(e);ptrs.set(e.pointerId,p);
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()];gest={d:dist(a,b)||1,c:mid(a,b),v:{...view}};down=null;panning=true;return}
+  if(ptrs.size>2)return;
+  down={p,snap:snapAt(p,e.pointerType),moved:false,v:{...view}};hover=p;req();
+});
+cv.addEventListener('pointermove',e=>{
+  const p=pos(e);if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,p);
+  if(gest&&ptrs.size>=2){const[a,b]=[...ptrs.values()],c=mid(a,b),k=dist(a,b)/gest.d,v=gest.v;
+    const w=V((gest.c.x-v.ox)/v.s,-(gest.c.y-v.oy)/v.s);view.s=Math.min(3000,Math.max(8,v.s*k));view.ox=c.x-w.x*view.s;view.oy=c.y+w.y*view.s;req();return}
+  if(down){if(dist(p,down.p)>10)down.moved=true;if(down.moved&&!down.snap){panning=true;view.ox=down.v.ox+p.x-down.p.x;view.oy=down.v.oy+p.y-down.p.y}}
+  if(e.pointerType==='mouse'||ptrs.size)hover=p;req();
+});
+function endPtr(e,cancel){
+  ptrs.delete(e.pointerId);
+  if(gest){if(!ptrs.size){gest=null;panning=false}down=null;return}
+  const d=down;down=null;const wasPan=panning;panning=false;if(e.pointerType!=='mouse')hover=null;
+  if(!d||cancel||wasPan){req();return}
+  const p=pos(e);
+  if(d.moved){if(d.snap){pick(d.snap);const s2=snapAt(p,e.pointerType);if(s2&&dist(sPos(s2),sPos(d.snap))>1e-9)pick(s2.c?snapAt(p,e.pointerType):s2)}}
+  else{const s=snapAt(p,e.pointerType);if(s)pick(s);else{sel=[];ui()}}
+  req();
+}
+cv.addEventListener('pointerup',e=>endPtr(e,false));
+cv.addEventListener('pointercancel',e=>endPtr(e,true));
+cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){hover=null;req()}});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(pos(e),Math.exp(-e.deltaY*.0015))},{passive:false});
+$('#zIn').onclick=()=>zoomAt(V(W/2,H/2),1.25);$('#zOut').onclick=()=>zoomAt(V(W/2,H/2),.8);$('#zFit').onclick=fit;
+$('#bUndo').onclick=undo;
+$('#bReset').onclick=()=>{loadLevel(LI)};
+$('#bHint').onclick=()=>{const h=$('#hint');h.hidden=!h.hidden};
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
+  else if(e.key==='Escape'){sel=[];ui();req()}
+  else if(/^[1-7]$/.test(e.key)&&$('#menu').hidden){const t=TOOLS[+e.key-1];if(t)setTool(t.id)}
+});
+
+/* ---------- Oberfläche ---------- */
+function setTool(id){const t=TOOLS.find(x=>x.id===id);
+  if(!unlocked(t)){const r=UNLOCK-save[t.lock];toast('Konstruiere noch '+r+'× eine '+TN[t.lock]+' mit Zirkel und Lineal, dann bekommst du dieses Werkzeug.');return}
+  if(t.lock&&save.seen[t.lock]===0){save.seen[t.lock]=1;persist()}
+  tool=id;sel=[];renderTools();ui();req()}
+function renderTools(){
+  $('#tools').innerHTML=TOOLS.map(t=>{const u=unlocked(t),nw=t.lock&&u&&save.seen[t.lock]===0;
+    return`<button class="tool${t.id===tool?' on':''}${u?'':' locked'}${nw?' new':''}" data-t="${t.id}" aria-pressed="${t.id===tool}">${IC[t.id]}<span>${t.name}</span>${u?'':`<small>${LOCK}${save[t.lock]}/${UNLOCK}</small>`}</button>`}).join('');
+}
+$('#tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(b)setTool(b.dataset.t)});
+function ui(){
+  const L=LEVELS[LI],m=moves();
+  $('#title').textContent=(LI+1)+'. '+L.name;
+  $('#moves').innerHTML=`Züge: ${m}<small>Ziel für ★★: ${L.par}</small>`;
+  $('#tText').textContent=L.task;
+  $('#goal').textContent=solved?'✓ Geschafft':gstat.n>1?`Ziel: ${Math.max(0,gstat.best)} von ${gstat.n}`:'';
+  const T=TOOLS.find(t=>t.id===tool);$('#step').textContent=T.name+': '+T.steps[Math.min(sel.length,T.steps.length-1)];
+}
+let tt;function toast(msg,big){const t=$('#toast');t.textContent=msg;t.className='show'+(big?' big':'');clearTimeout(tt);tt=setTimeout(()=>t.className=big?'big':'',big?3600:2400)}
+const starStr=n=>'★'.repeat(n)+'<span class="off">'+'★'.repeat(2-n)+'</span>';
+const playable=i=>i===0||save.all||(save.stars[i-1]||0)>0;
+function showWin(m,st){
+  const L=LEVELS[LI];$('#wStars').innerHTML=starStr(st);
+  $('#wMoves').textContent=m+(m===1?' Zug':' Züge')+' – Ziel für zwei Sterne: '+L.par;
+  $('#wTip').textContent=st<2?'Schaffst du es mit weniger Zügen? Dann gibt es den zweiten Stern.':'Perfekt – so knapp wie möglich.';
+  $('#wTitle').textContent=LI===LEVELS.length-1?'Alle Level geschafft!':'Exakt konstruiert!';
+  $('#wCode').textContent=encode(save);
+  $('#wNext').hidden=LI===LEVELS.length-1;$('#winOv').hidden=false;
+}
+$('#wAgain').onclick=()=>{$('#winOv').hidden=true;loadLevel(LI)};
+$('#wNext').onclick=()=>{$('#winOv').hidden=true;loadLevel(Math.min(LI+1,LEVELS.length-1))};
+$('#wMenu').onclick=()=>{$('#winOv').hidden=true;openMenu()};
+function openMenu(){
+  $('#prog').innerHTML=['perp','bis'].map(k=>{const v=Math.min(save[k],UNLOCK),u=save[k]>=UNLOCK||save.allTools;
+    return`<div class="meter"><b><span>${TN[k]}</span><span>${u?'freigeschaltet':v+' / '+UNLOCK}</span></b><div class="bar"><i style="width:${u?100:v/UNLOCK*100}%"></i></div><p>${u?'Das Werkzeug steht dir in der Leiste unten zur Verfügung.':'Konstruiere sie '+UNLOCK+'× selbst mit Zirkel und Lineal, um das Werkzeug zu bekommen.'}</p></div>`}).join('');
+  $('#chapters').innerHTML=CH.map((c,ci)=>`<h3>${c}</h3><div class="lv">${LEVELS.map((L,i)=>L.ch!==ci?'':`<button class="lt${i===LI?' cur':''}" data-i="${i}" ${playable(i)?'':'disabled'}><span>Level ${i+1}</span><b>${L.name}</b><span class="st">${starStr(save.stars[i]||0)}</span></button>`).join('')}</div>`).join('');
+  $('#optAll').checked=!!save.all;$('#optTools').checked=!!save.allTools;$('#bWipe').textContent='Fortschritt zurücksetzen';
+$('#myCode').textContent=encode(save);$('#rMsg').textContent='';
+  if($('#menu').hidden){lockTeach();$('#tOut').innerHTML='';$('#tIn').value='';$('#tMsg').textContent=''}
+  $('#menu').hidden=false;
+}
+/* ---------- Lernstand-Code ---------- */
+const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',BASE=31n,CL=12,MASK=0x2D5A3C96E1B7F4n;
+function chk(p){let h=2166136261;for(const c of p.toString()){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return BigInt(h%1024)}
+function encode(s){
+  let p=0n;for(let i=LEVELS.length-1;i>=0;i--)p=p*3n+BigInt(Math.min(2,s.stars[i]||0));
+  p=p*16n+BigInt(Math.min(15,s.perp));p=p*16n+BigInt(Math.min(15,s.bis));
+  let v=(p*1024n+chk(p))^MASK,o='';for(let i=0;i<CL;i++){o=ALPH[Number(v%BASE)]+o;v/=BASE}
+  return o.slice(0,4)+'-'+o.slice(4,8)+'-'+o.slice(8);
+}
+function decode(str){
+  const c=str.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==CL)return null;
+  let v=0n;for(const ch of c){const k=ALPH.indexOf(ch);if(k<0)return null;v=v*BASE+BigInt(k)}
+  if(v>=(1n<<59n))return null;v^=MASK;const ck=v%1024n;let p=v/1024n;if(chk(p)!==ck)return null;
+  const bis=Number(p%16n);p/=16n;const perp=Number(p%16n);p/=16n;const stars={};
+  for(let i=0;i<LEVELS.length;i++){const s=Number(p%3n);p/=3n;if(s)stars[i]=s}
+  return p===0n?{stars,perp,bis}:null;
+}
+function report(s,detail){
+  const N=LEVELS.length,solved=LEVELS.filter((_,i)=>s.stars[i]).length,stars=LEVELS.reduce((a,_,i)=>a+(s.stars[i]||0),0);
+  let nx=LEVELS.findIndex((_,i)=>!s.stars[i]);
+  let h=`<div class="sum"><span>${solved} von ${N} Level gelöst</span><span>${stars} von ${2*N} Sternen</span><span>Mittelsenkrechte selbst: ${s.perp}${s.perp>=15?'+':''}</span><span>Winkelhalbierende selbst: ${s.bis}${s.bis>=15?'+':''}</span><span>${nx<0?'Alle Level geschafft':'Als Nächstes: '+(nx+1)+'. '+LEVELS[nx].name}</span></div>`;
+  h+=`<table class="rep"><thead><tr><th>Kapitel</th><th>gelöst</th><th>Sterne</th></tr></thead><tbody>`+CH.map((c,ci)=>{const ids=LEVELS.map((L,i)=>L.ch===ci?i:-1).filter(i=>i>=0);
+    return`<tr><td>${c}</td><td class="n">${ids.filter(i=>s.stars[i]).length} / ${ids.length}</td><td class="n">${ids.reduce((a,i)=>a+(s.stars[i]||0),0)} / ${2*ids.length}</td></tr>`}).join('')+`</tbody></table>`;
+  if(detail)h+=`<details style="margin-top:12px;background:var(--paper)"><summary>Alle Level einzeln</summary><table class="rep"><tbody>${LEVELS.map((L,i)=>`<tr><td class="n">${i+1}</td><td>${L.name}</td><td class="st">${starStr(s.stars[i]||0)}</td></tr>`).join('')}</tbody></table></details>`;
+  return h;
+}
+$('#bCopy').onclick=()=>{const c=encode(save);try{navigator.clipboard.writeText(c).then(()=>toast('Code kopiert'),()=>toast('Bitte den Code abschreiben: '+c))}catch(e){toast('Bitte den Code abschreiben: '+c)}};
+$('#restore').addEventListener('submit',e=>{e.preventDefault();const d=decode($('#rIn').value),m=$('#rMsg');
+  if(!d){m.style.color='var(--red)';m.textContent='Dieser Code ist ungültig. Bitte genau prüfen.';return}
+  for(const k in d.stars)save.stars[k]=Math.max(save.stars[k]||0,d.stars[k]);
+  save.perp=Math.max(save.perp,d.perp);save.bis=Math.max(save.bis,d.bis);persist();renderTools();
+  $('#rIn').value='';openMenu();const m2=$('#rMsg');m2.style.color='var(--pen)';m2.textContent='Fortschritt geladen.'});
+$('#tForm').addEventListener('submit',e=>{e.preventDefault();const d=decode($('#tIn').value);
+  if(!d){$('#tMsg').style.color='var(--red)';$('#tMsg').textContent='Ungültiger Code.';$('#tOut').innerHTML='';return}
+  $('#tMsg').style.color='var(--pen)';$('#tMsg').textContent='Code gültig.';$('#tOut').innerHTML=report(d,true)});
+
+/* Sperre für Lehrkräfte-Optionen: Aufgaben, die in Klasse 7 unbekannt sind (zufällig erzeugt) */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const SUP={2:'²',3:'³',4:'⁴',5:'⁵'};
+const QS=[
+ ()=>{const n=rnd(3,5),a=rnd(2,3);return{q:`f(x) = x${SUP[n]}. Berechne f′(${a}).`,a:n*a**(n-1)}},
+ ()=>{const k=rnd(3,7),b=rnd(2,3);return{q:`log${b===2?'₂':'₃'}(${b**k}) = ?`,a:k}},
+ ()=>{const a=rnd(2,6);return{q:`∫ 2x dx von 0 bis ${a} = ?`,a:a*a}},
+ ()=>{const n=rnd(5,9);return{q:`Binomialkoeffizient (${n} über 2) = ?`,a:n*(n-1)/2}},
+ ()=>{const k=rnd(2,8);return{q:`${k} · sin(30°) · 2 = ?`,a:k}},
+];
+let gq;function newQ(){gq=QS[rnd(0,QS.length-1)]();$('#gQ').textContent=gq.q;$('#gA').value=''}
+function lockTeach(){$('#teachOpts').hidden=true;$('#gate').hidden=false;$('#gMsg').textContent='';newQ();document.querySelector('details').open=false}
+$('#gate').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('#gA').value.replace(',','.'));
+  if(Math.abs(v-gq.a)<1e-9){$('#gate').hidden=true;$('#teachOpts').hidden=false}
+  else{$('#gMsg').textContent='Leider falsch – hier ist eine neue Aufgabe.';newQ()}});
+$('#chapters').addEventListener('click',e=>{const b=e.target.closest('.lt');if(b&&!b.disabled){$('#menu').hidden=true;loadLevel(+b.dataset.i)}});
+$('#bMenu').onclick=openMenu;$('#bClose').onclick=()=>{$('#menu').hidden=true};
+$('#menu').addEventListener('click',e=>{if(e.target.id==='menu')$('#menu').hidden=true});
+$('#optAll').onchange=e=>{save.all=e.target.checked;persist();openMenu()};
+$('#optTools').onchange=e=>{save.allTools=e.target.checked;persist();renderTools();openMenu()};
+$('#bWipe').onclick=e=>{const b=e.target;if(b.textContent!=='Wirklich alles löschen?'){b.textContent='Wirklich alles löschen?';return}
+  save={stars:{},perp:0,bis:0,all:false,allTools:false,seen:{}};persist();$('#menu').hidden=true;loadLevel(0)};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',req);
+new MutationObserver(req).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+let start=0;while(start<LEVELS.length-1&&(save.stars[start]||0)>0)start++;
+loadLevel(start);
+if(document.fonts)document.fonts.ready.then(req);
+}
+</script>
+</body>
+</html>
